@@ -22,7 +22,7 @@
 //
 // https://github.com/mnrgrrt/touch-music-card - MIT licensed.
 
-const VERSIE = '2.6.3';
+const VERSIE = '2.6.4';
 
 const KLEIN = (u) => (u || '')
   .replace('ab67616d0000b273', 'ab67616d00004851')
@@ -1648,9 +1648,22 @@ class MusicAssistantTouchCard extends HTMLElement {
       // own name (artist equal to the station) is not a track and passes straight
       // through, so a talk break still shows as a talk break.
       const zender = a.media_album_name || a.media_channel || '';
-      const programma = !!zender && (a.media_artist || '') === zender;
       if (!this._reeks) this._reeks = {};
-      const lijst = this._reeks[ent] || (this._reeks[ent] = []);
+      if (!this._reeksBron) this._reeksBron = {};
+      // Another station (or anything else) started: the titles kept so far belong
+      // to what played before, so start over. Otherwise the card keeps showing the
+      // last song of the previous station.
+      const bron = a.media_content_id || zender;
+      if (this._reeksBron[ent] !== bron) {
+        this._reeksBron[ent] = bron;
+        this._reeks[ent] = [];
+        if (this._reeksTijd) delete this._reeksTijd[ent];
+      }
+      // A station that sends no song data only gives its own name as the title,
+      // without an artist. That is not a track, so it passes straight through.
+      if (!a.media_artist) return a;
+      const programma = !!zender && a.media_artist === zender;
+      const lijst = this._reeks[ent];
       if (!programma) {
         const kop = lijst.length ? lijst[lijst.length - 1] : null;
         if (!kop || kop.titel !== a.media_title) {
