@@ -60,7 +60,8 @@
       "single": "Single",
       "live": "Live",
       "compilation": "Verzamelalbum"
-    }
+    },
+    "noMassQueue": "Alleen de albums die de zoekfunctie vindt. Installeer de HACS-integratie mass_queue voor de volledige discografie."
   },
   "editor": {
     "general": "Algemeen",
@@ -125,6 +126,8 @@
     "layoutAuto": "Automatisch: speler bovenaan als het scherm staat",
     "layoutColumns": "Altijd twee kolommen",
     "layoutStacked": "Altijd speler bovenaan",
-    "show_volume": "Volumeregeling tonen"
+    "show_volume": "Volumeregeling tonen",
+    "massQueueTip": "Aanrader: installeer de HACS-integratie mass_queue. Dan toont de artiestpagina de volledige discografie, ook op een Nest Hub. Zonder krijg je alleen de albums die de zoekfunctie vindt.",
+    "massQueueFound": "mass_queue gevonden. De artiestpagina toont de volledige discografie."
   }
 }

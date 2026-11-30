@@ -25,7 +25,7 @@
 //
 // https://github.com/mnrgrrt/touch-music-card - MIT licensed.
 
-const VERSIE = '2.7.0';
+const VERSIE = '2.7.1';
 
 const KLEIN = (u) => (u || '')
   .replace('ab67616d0000b273', 'ab67616d00004851')
@@ -225,7 +225,8 @@ const TAAL = {
         "single": "Single",
         "live": "Live",
         "compilation": "Compilation"
-      }
+      },
+      "noMassQueue": "Only the albums a search finds. Install the HACS integration mass_queue for the full discography."
     },
     "editor": {
       "general": "General",
@@ -290,7 +291,9 @@ const TAAL = {
       "layoutAuto": "Automatic: player on top when the screen stands upright",
       "layoutColumns": "Always two columns",
       "layoutStacked": "Always player on top",
-      "show_volume": "Show volume control"
+      "show_volume": "Show volume control",
+      "massQueueTip": "Recommended: install the HACS integration mass_queue. Then the artist page shows the full discography, also on a Nest Hub. Without it you only get the albums a search finds.",
+      "massQueueFound": "mass_queue found. The artist page shows the full discography."
     }
   },
   "nb": {
@@ -355,7 +358,8 @@ const TAAL = {
         "single": "Singel",
         "live": "Live",
         "compilation": "Samlealbum"
-      }
+      },
+      "noMassQueue": "Bare albumene et søk finner. Installer HACS-integrasjonen mass_queue for hele diskografien."
     },
     "editor": {
       "general": "Generelt",
@@ -420,7 +424,9 @@ const TAAL = {
       "layoutAuto": "Automatisk: avspilleren øverst når skjermen står på høykant",
       "layoutColumns": "Alltid to kolonner",
       "layoutStacked": "Alltid avspiller øverst",
-      "show_volume": "Vis volumkontroll"
+      "show_volume": "Vis volumkontroll",
+      "massQueueTip": "Anbefalt: installer HACS-integrasjonen mass_queue. Da viser artistsiden hele diskografien, også på en Nest Hub. Uten den får du bare albumene et søk finner.",
+      "massQueueFound": "mass_queue funnet. Artistsiden viser hele diskografien."
     }
   },
   "nl": {
@@ -485,7 +491,8 @@ const TAAL = {
         "single": "Single",
         "live": "Live",
         "compilation": "Verzamelalbum"
-      }
+      },
+      "noMassQueue": "Alleen de albums die de zoekfunctie vindt. Installeer de HACS-integratie mass_queue voor de volledige discografie."
     },
     "editor": {
       "general": "Algemeen",
@@ -550,7 +557,9 @@ const TAAL = {
       "layoutAuto": "Automatisch: speler bovenaan als het scherm staat",
       "layoutColumns": "Altijd twee kolommen",
       "layoutStacked": "Altijd speler bovenaan",
-      "show_volume": "Volumeregeling tonen"
+      "show_volume": "Volumeregeling tonen",
+      "massQueueTip": "Aanrader: installeer de HACS-integratie mass_queue. Dan toont de artiestpagina de volledige discografie, ook op een Nest Hub. Zonder krijg je alleen de albums die de zoekfunctie vindt.",
+      "massQueueFound": "mass_queue gevonden. De artiestpagina toont de volledige discografie."
     }
   }
 };
@@ -1935,7 +1944,11 @@ class MusicAssistantTouchCard extends HTMLElement {
     let body = '';
     if (art.tab === 0) body = this._artOverzicht(art, x);
     else if (art.tab === 1) body = this._artNummers(art, x);
-    else if (art.tab === 2) body = this._artTegels(art.albums, 'aalbum');
+    else if (art.tab === 2) {
+      const h = this._hass;
+      const geenMq = !art.direct && !(h && h.services && h.services.mass_queue);
+      body = (geenMq ? `<div class="traag">${esc(x.noMassQueue)}</div>` : '') + this._artTegels(art.albums, 'aalbum');
+    }
     else if (art.tab === 3) body = this._artTegels(art.lijsten, 'alijst');
     else body = this._artRadios(art, x);
     return kop + tabs + melding + body;
@@ -3003,6 +3016,13 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
       { config_entry_id: c.config_entry_id || '' },
       (v) => { this._cfg.config_entry_id = v.config_entry_id; this._melden(); }
     ));
+    const mqEr = !!(this._hass.services && this._hass.services.mass_queue);
+    const mqTip = document.createElement('ha-alert');
+    mqTip.setAttribute('alert-type', mqEr ? 'success' : 'info');
+    mqTip.style.cssText = 'display:block;margin:8px 0';
+    mqTip.innerHTML = mqEr ? esc(ed.massQueueFound)
+      : `${esc(ed.massQueueTip)} <a href="https://github.com/droans/mass_queue" target="_blank" rel="noopener">mass_queue</a>`;
+    algVak.appendChild(mqTip);
 
     algVak.appendChild(this._paneel(ed.display, this._form(
       [
