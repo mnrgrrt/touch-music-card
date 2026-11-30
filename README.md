@@ -12,7 +12,8 @@ It started on a second-hand Nest Hub, and that is still where it stands out. A N
 - **Fits any screen.** Two columns on a landscape screen. Player on top when the screen stands upright. A compact player with three covers per row on a phone. On a large wall tablet everything grows along.
 - **Music follows you.** Your speakers are zones. Switch while something plays and the queue moves to the other speaker.
 - **Tiles for what you play.** Your playlists, radio stations and mixes as covers. Write the list yourself, or let Music Assistant fill it: recently played, favourites, a random dozen albums.
-- **Search that goes deeper.** Tracks, albums, artists and playlists. An album opens its tracks, an artist opens their albums.
+- **Search that goes deeper.** Tracks, albums, artists and playlists. An album opens its tracks, an artist opens a page of their own.
+- **An artist page.** Top tracks, the latest album, every track, the full discography, playlists and artist radio. See [The artist page](#the-artist-page).
 - **Any music source.** It talks to Music Assistant, so Spotify, local files, Plex, Jellyfin, Tidal, Qobuz, YouTube Music, radio and the rest all work.
 - **No YAML needed.** Everything is in the card editor, in English, Dutch or Norwegian.
 
@@ -47,7 +48,8 @@ No. The card talks to **Music Assistant**, not to a music service.
 | --- | --- |
 | Searching | `music_assistant.search` |
 | Starting something | `music_assistant.play_media` |
-| Opening an album, artist or playlist | `media_player/browse_media` |
+| Opening an album or playlist | `media_player/browse_media` |
+| An artist page | `music_assistant.search`, `music_assistant.get_library`, and for the full discography `mass_queue.send_command` (optional, see [The artist page](#the-artist-page)) |
 
 Music Assistant answers with whatever providers you have enabled: local files, Jellyfin, Plex, Navidrome, Subsonic, YouTube Music, Apple Music, Deezer, Tidal, Qobuz, SoundCloud, radio. The card never learns which one answered. There is no service account, token or integration for it to care about beyond Music Assistant itself.
 
@@ -65,13 +67,29 @@ One Spotify-shaped detail is worth naming, because you will find it in the sourc
 
 **Covers that do not go stale.** A tile does not need an image URL. The card asks Music Assistant what the cover is now, so a playlist that changes its artwork changes on the card too. Pin an `image:` only when you want a particular one.
 
-**Search with its own keyboard.** Tracks, albums, artists and playlists, with an on-screen keyboard: QWERTY, AZERTY, Norwegian QWERTY (ÆØÅ) or ABC. On a phone or PC you can switch it off and use the normal keyboard. Results drill down: an album opens its tracks, an artist opens their albums.
+**Search with its own keyboard.** Tracks, albums, artists and playlists, with an on-screen keyboard: QWERTY, AZERTY, Norwegian QWERTY (ÆØÅ) or ABC. On a phone or PC you can switch it off and use the normal keyboard. Results drill down: an album opens its tracks, an artist opens [the artist page](#the-artist-page).
 
 **Light or dark from the theme it sits in.** The card measures the background its own theme gives it, not the operating system's preference. A view can carry a theme of its own, so a light dashboard on a laptop set to dark mode still gets dark text.
 
 **A form for everything.** Speakers, categories, tiles, navigation buttons: all of it from the dashboard editor, no YAML needed. The layout and the language are under *Display*, hiding the volume under *Playing*, the keyboard layout under *Search*. The editor itself follows the card's language. The code editor keeps working and stays authoritative for keys the form does not know about.
 
 ![The settings in the dashboard editor](images/music-card-settings-light.png)
+
+## The artist page
+
+Tap an artist, on a tile or in the search results, and the card opens a page for that artist. Tapping the artist name under what is playing does the same.
+
+- **Overview.** The latest album and the top tracks.
+- **Tracks.** Your own tracks of this artist first, then the rest. *Load all tracks* goes through every album and makes one list, A to Z, with each song once. A remaster or deluxe version counts as the same song; a live or acoustic version stays as its own line. The list grows while it loads.
+- **Albums.** Every album, EP, single and live album, newest first, with the year and the kind under each cover.
+- **Playlists.** Playlists with the artist's name in the title, as your music service has them.
+- **Radio.** Radio on the artist, or on one of the top tracks. The radio button at the top starts the first top track straight away and adds the artist radio behind it, so you do not wait for Music Assistant to build the mix.
+
+Play, shuffle and radio sit at the top. Shuffle that the card switched on goes off again when you pick something else; shuffle you switched on yourself is left alone.
+
+**Full discography with mass_queue.** The Music Assistant integration in Home Assistant can search, but a search returns at most 25 albums and no years. For a large artist that leaves a lot out. Install the HACS integration [mass_queue](https://github.com/droans/mass_queue) and the card asks Music Assistant for the complete list instead, with years, so it also knows which album is the latest. This works for every user, also a non-admin dashboard user on a Nest Hub. The card editor finds mass_queue by itself and fills in `mass_queue_entry`: open the card in the editor once and save. Without mass_queue the page still works, with the albums a search finds. An admin with Music Assistant as a Home Assistant app gets the full list without mass_queue too.
+
+**The first time is slow.** Music Assistant asks your music service for every album it does not know yet. With Spotify that can take a few seconds per album, and Spotify slows down when asked too much at once. So the card fetches one album at a time and skips live albums and compilations when loading all tracks. Music Assistant keeps what it fetched, so the next time it is quick.
 
 ## Install
 
@@ -230,6 +248,7 @@ Prefer `library://` ids where you can. Those are Music Assistant's own library n
 | `arrows` | `true` | Scroll buttons beside the lists, for panels without a scrollbar. |
 | `transfer_on_switch` | `true` | Move the queue along when you switch speaker. `false` switches the view only. |
 | `retry_next` | `true` | Re-send a skip if nothing happens, which Chromecast players sometimes need. |
+| `mass_queue_entry` | filled in | The [mass_queue](https://github.com/droans/mass_queue) integration, for the full discography on [the artist page](#the-artist-page). Filled in by the card editor when mass_queue is installed. Leave it out without mass_queue. |
 | `language` | follows HA | A language from [translations](translations/), for example `en` or `nl`. Sets both the card and its editor. A text that is not translated yet shows in English. See [Translations](#translations). |
 
 With a single speaker the card leaves out the speaker switcher: there is nothing to switch between.

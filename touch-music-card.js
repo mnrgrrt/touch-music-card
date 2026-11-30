@@ -25,7 +25,7 @@
 //
 // https://github.com/mnrgrrt/touch-music-card - MIT licensed.
 
-const VERSIE = '2.6.4';
+const VERSIE = '2.7.0';
 
 const KLEIN = (u) => (u || '')
   .replace('ab67616d0000b273', 'ab67616d00004851')
@@ -66,6 +66,84 @@ const VEILIG = (u) => {
 // A Music Assistant uri is <provider>://<type>/<id>. The type is the half that
 // tells us which library to look in.
 const SOORT_VAN = (uri) => ((uri || '').split('://')[1] || '').split('/')[0] || '';
+
+// Waar een uri vandaan komt: 'library' of een muziekdienst (spotify--xxxx, ...).
+const BRON = (uri) => (uri || '').split('://')[0];
+// {name} en dergelijke in een vertaalde tekst invullen.
+const VUL = (tekst, w) => String(tekst || '').replace(/\{(\w+)\}/g, (m, k) => (k in w ? w[k] : m));
+const naamVan = (it) => (it && (it.name || it.title)) || '';
+// Toevoegingen die geen andere uitvoering zijn, maar een andere uitgave.
+const DUBBEL = /remaster|deluxe|edition|version|versie|mono|stereo|edit\b|bonus|single|anniversary|expanded/i;
+const SLEUTEL = (naam) => String(naam || '').toLowerCase()
+  .replace(/\s*[(\[]([^)\]]*)[)\]]/g, (m, binnen) => (DUBBEL.test(binnen) ? '' : m))
+  .replace(/\s+-\s+(.*)$/, (m, rest) => (DUBBEL.test(rest) ? '' : m))
+  .replace(/\s+/g, ' ').trim();
+const VERZAMEL = /greatest hits|best of|the best|collection|essentials|anthology|\bhits\b|ultimate|definitive|gold\b|platinum/i;
+const BEWAARD = new Map();
+const PAGINAS = new Map();
+
+// Directe koppeling met Music Assistant via de ingress van de add-on. Loopt over
+// hetzelfde adres als het dashboard (homeassistant.local, Nabu Casa, eigen
+// domein), dus geen http/https-probleem en geen sleutel. Lukt het niet (geen
+// add-on, geen beheerder, oude versie), dan valt de kaart stil terug op HA.
+const MA = { ws: null, wacht: null, mis: 0, n: 0 };
+const maVerbind = (hass) => {
+  if (MA.ws && MA.ws.readyState === 1) return Promise.resolve(MA);
+  if (MA.mis && Date.now() - MA.mis < 10 * 60 * 1000) return Promise.resolve(null);
+  if (MA.wacht) return MA.wacht;
+  MA.wacht = (async () => {
+    try {
+      if (!hass || !hass.user || !hass.user.is_admin) throw new Error('geen beheerder');
+      const sup = (endpoint, method) => hass.callWS({ type: 'supervisor/api', endpoint, method: method || 'get' });
+      const lijst = await sup('/addons');
+      const ad = ((lijst && lijst.addons) || []).find((a) => /music.?assistant/i.test(`${a.slug} ${a.name}`) && a.state === 'started');
+      if (!ad) throw new Error('geen add-on');
+      const info = await sup(`/addons/${ad.slug}/info`);
+      if (!info || !info.ingress_entry) throw new Error('geen ingress');
+      const sessie = await sup('/ingress/session', 'post');
+      const veilig = location.protocol === 'https:';
+      document.cookie = `ingress_session=${sessie.session};path=/api/hassio_ingress/;SameSite=Strict${veilig ? ';Secure' : ''}`;
+      const ws = new WebSocket(`${veilig ? 'wss' : 'ws'}://${location.host}${info.ingress_entry}/ws`);
+      await new Promise((ok, nee) => {
+        ws.onmessage = () => ok();
+        ws.onerror = () => nee(new Error('ws'));
+        ws.onclose = () => nee(new Error('ws dicht'));
+        setTimeout(() => nee(new Error('ws traag')), 8000);
+      });
+      ws.onmessage = null;
+      ws.onerror = null;
+      ws.onclose = () => { MA.ws = null; };
+      MA.ws = ws;
+      return MA;
+    } catch (e) {
+      MA.mis = Date.now();
+      return null;
+    } finally {
+      MA.wacht = null;
+    }
+  })();
+  return MA.wacht;
+};
+const maVraag = (command, args, ms) => new Promise((ok, nee) => {
+  const ws = MA.ws;
+  if (!ws || ws.readyState !== 1) { nee(new Error('geen verbinding')); return; }
+  const id = `tmc${++MA.n}`;
+  const delen = [];
+  const klaar = () => { ws.removeEventListener('message', h); clearTimeout(tijd); };
+  const h = (e) => {
+    let m;
+    try { m = JSON.parse(e.data); } catch (x) { return; }
+    if (m.message_id !== id) return;
+    if (m.partial) { delen.push(...(m.result || [])); return; }
+    klaar();
+    if (m.error_code) nee(new Error(`${m.error_code} ${m.details || ''}`));
+    else ok(delen.length ? delen.concat(m.result || []) : m.result);
+  };
+  const tijd = setTimeout(() => { klaar(); nee(new Error('timeout')); }, ms || 30000);
+  ws.addEventListener('message', h);
+  ws.send(JSON.stringify({ message_id: id, command, args }));
+});
+const SOORT_VOLGORDE = { album: 0, ep: 1, single: 2, live: 3, compilation: 4 };
 
 // How long a fetched library list stays good. Music Assistant does not change
 // from second to second, and a cast dashboard is open for days: too short and
@@ -119,6 +197,36 @@ const TAAL = {
     "playingOn": "playing on",
     "shuffle": "Shuffle",
     "repeat": "Repeat",
+    "artist": {
+      "overview": "Overview",
+      "tracks": "Tracks",
+      "albums": "Albums",
+      "playlists": "Playlists",
+      "radios": "Radio",
+      "topTracks": "Top tracks",
+      "tracksPlain": "Tracks",
+      "yourTracks": "Your tracks",
+      "moreBy": "More by {name}",
+      "loadAll": "Load all tracks",
+      "fetching": "Fetching albums: {done} of {total}",
+      "play": "Play",
+      "shuffle": "Shuffle",
+      "radio": "Radio",
+      "radioArtist": "{name} radio",
+      "radioTrack": "Radio based on {name}",
+      "latestAlbum": "Latest album",
+      "nothing": "Nothing found.",
+      "slow": "The music service is not responding, you only see your own library.",
+      "retrying": "Trying again in half a minute.",
+      "tryLater": "Please try again later.",
+      "kinds": {
+        "album": "Album",
+        "ep": "EP",
+        "single": "Single",
+        "live": "Live",
+        "compilation": "Compilation"
+      }
+    },
     "editor": {
       "general": "General",
       "speakers": "Speakers",
@@ -219,6 +327,36 @@ const TAAL = {
     "playingOn": "spilles av på",
     "shuffle": "Tilfeldig rekkefølge",
     "repeat": "Gjenta",
+    "artist": {
+      "overview": "Oversikt",
+      "tracks": "Spor",
+      "albums": "Album",
+      "playlists": "Spillelister",
+      "radios": "Radio",
+      "topTracks": "Mest populære",
+      "tracksPlain": "Spor",
+      "yourTracks": "Dine spor",
+      "moreBy": "Mer fra {name}",
+      "loadAll": "Last inn alle spor",
+      "fetching": "Henter album: {done} av {total}",
+      "play": "Spill av",
+      "shuffle": "Tilfeldig",
+      "radio": "Radio",
+      "radioArtist": "{name}-radio",
+      "radioTrack": "Radio basert på {name}",
+      "latestAlbum": "Nyeste album",
+      "nothing": "Ingenting funnet.",
+      "slow": "Musikktjenesten svarer ikke nå, du ser bare ditt eget bibliotek.",
+      "retrying": "Prøver igjen om et halvt minutt.",
+      "tryLater": "Prøv igjen senere.",
+      "kinds": {
+        "album": "Album",
+        "ep": "EP",
+        "single": "Singel",
+        "live": "Live",
+        "compilation": "Samlealbum"
+      }
+    },
     "editor": {
       "general": "Generelt",
       "speakers": "Høyttalere",
@@ -319,6 +457,36 @@ const TAAL = {
     "playingOn": "speelt op",
     "shuffle": "Willekeurige volgorde",
     "repeat": "Herhalen",
+    "artist": {
+      "overview": "Overzicht",
+      "tracks": "Nummers",
+      "albums": "Albums",
+      "playlists": "Playlists",
+      "radios": "Radio's",
+      "topTracks": "Topnummers",
+      "tracksPlain": "Nummers",
+      "yourTracks": "Jouw nummers",
+      "moreBy": "Meer van {name}",
+      "loadAll": "Alle nummers laden",
+      "fetching": "Albums ophalen: {done} van {total}",
+      "play": "Speel",
+      "shuffle": "Shuffle",
+      "radio": "Radio",
+      "radioArtist": "Radio op {name}",
+      "radioTrack": "Radio op basis van {name}",
+      "latestAlbum": "Nieuwste album",
+      "nothing": "Niets gevonden.",
+      "slow": "De muziekdienst geeft nu geen antwoord, je ziet alleen je eigen bibliotheek.",
+      "retrying": "Over een halve minuut wordt het opnieuw geprobeerd.",
+      "tryLater": "Probeer het later nog eens.",
+      "kinds": {
+        "album": "Album",
+        "ep": "EP",
+        "single": "Single",
+        "live": "Live",
+        "compilation": "Verzamelalbum"
+      }
+    },
     "editor": {
       "general": "Algemeen",
       "speakers": "Speakers",
@@ -801,6 +969,31 @@ ha-icon { pointer-events:none; }
   .wrap.staand { grid-template-rows:auto auto; }
   .wrap.staand.vul { height:var(--mc-h); grid-template-rows:auto minmax(340px,1fr); }
 }
+/* Artiestpagina */
+  .kop .rond { flex:0 0 auto; width:30px; height:30px; border-radius:50%; background:var(--ov1,rgba(255,255,255,.08));
+    display:flex; align-items:center; justify-content:center; color:inherit; }
+  .kop .rond ha-icon { --mdc-icon-size:17px; }
+  .kop .alles ha-icon { --mdc-icon-size:16px; margin-right:2px; }
+  .kop .alles { display:flex; align-items:center; }
+  .ov { display:flex; flex-wrap:wrap; gap:14px 18px; align-items:flex-start; }
+  .ov .foto { flex:0 0 auto; width:140px; height:140px; border-radius:50%; object-fit:cover;
+    background:var(--ov1,rgba(255,255,255,.08)); display:flex; align-items:center; justify-content:center; }
+  .ov .foto ha-icon { --mdc-icon-size:48px; opacity:.6; }
+  .ov .rechts { flex:1 1 280px; min-width:0; }
+  .sub { font-size:12px; font-weight:600; color:var(--flauw); text-transform:uppercase; letter-spacing:.04em;
+    margin:2px 0 4px 2px; }
+  .rij .ri { display:flex; align-items:center; justify-content:center; }
+  .rij .ri ha-icon { --mdc-icon-size:20px; color:var(--acc); }
+  .rij .nr { font-size:12px; color:var(--flauw); text-align:center; font-variant-numeric:tabular-nums; }
+  .np .a { cursor:pointer; }
+  .ov .nieuw { flex:0 0 auto; width:140px; display:flex; flex-direction:column; align-items:flex-start; text-align:left; }
+  .ov .nieuw img { width:140px; height:140px; border-radius:10px; object-fit:cover; box-shadow:0 4px 12px rgba(0,0,0,.3); }
+  .ov .nieuw .wat { font-size:11px; font-weight:600; color:var(--flauw); text-transform:uppercase; letter-spacing:.04em; margin-top:8px; }
+  .ov .nieuw .nm { font-size:13px; font-weight:600; margin-top:2px; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ov .nieuw .jr { font-size:12px; color:var(--flauw); }
+  .traag { font-size:12px; color:var(--flauw); background:var(--ov1,rgba(255,255,255,.08)); border-radius:8px;
+    padding:6px 10px; margin:6px 0 2px; }
+
 `;
 
 // Korte namen -> mdi. In de config mag je ook gewoon 'mdi:...' schrijven.
@@ -1376,6 +1569,7 @@ class MusicAssistantTouchCard extends HTMLElement {
 
   async _speel(uri, radio, el) {
     if (!uri) return;
+    await this._shuffleTerug();
     if (el) el.classList.add('bezig');
     this._opt = { state: 'playing', tot: Date.now() + 8000 };
     try {
@@ -1396,6 +1590,7 @@ class MusicAssistantTouchCard extends HTMLElement {
   async _speelLijst(uris, start, el) {
     const schoon = (uris || []).filter(Boolean);
     if (!schoon.length) return;
+    await this._shuffleTerug();
     const i = Math.max(0, Math.min(start || 0, schoon.length - 1));
     const rij = schoon.slice(i).concat(schoon.slice(0, i)).slice(0, 150);
     const speler = this._speler();
@@ -1473,6 +1668,8 @@ class MusicAssistantTouchCard extends HTMLElement {
   }
 
   async _open(it, el, terug) {
+    // Een artiest krijgt een eigen pagina (zie artiestpagina hieronder).
+    if (SOORT_VAN(it.uri || it.media_content_id) === 'artist') { this._openArtiest(it, terug); return; }
     const uri = it.uri || it.media_content_id;
     if (!uri) return;
     const soort = (uri.split('://')[1] || '').split('/')[0];
@@ -1497,6 +1694,482 @@ class MusicAssistantTouchCard extends HTMLElement {
     }
     this._bezig = false;
     this._tekenRechts();
+  }
+
+  // ---------- artiestpagina ----------
+  // Tik op een artiest: een eigen pagina met tabbladen Overzicht, Nummers,
+  // Albums, Playlists en Radio's. Alles komt uit Music Assistant; niets is
+  // Spotify-specifiek.
+  _at() { return this._taal().artist || TAAL.en.artist; }
+
+  async _ma(service, data) {
+    const r = await this._ws({
+      type: 'call_service', domain: 'music_assistant', service,
+      service_data: { config_entry_id: this._cfg.config_entry_id, ...data },
+      return_response: true,
+    });
+    return (r && r.response) || {};
+  }
+
+  async _openArtiest(it, terug) {
+    const uri = it.uri || it.media_content_id;
+    const naam = naamVan(it);
+    if (this._mode === 'home' || this._mode === 'zoek') this._artTerug = this._mode;
+    else if (!this._artTerug) this._artTerug = 'home';
+    const art = {
+      uri, naam, beeld: it.image || (this._beeld && this._beeld[uri]) || '',
+      tab: 0, laden: true, n: 5,
+      top: [], bib: [], albums: [], lijsten: [], radios: [],
+    };
+    this._art = art;
+    this._mode = 'artiest';
+    // Binnen een half uur opnieuw dezelfde artiest: niets opnieuw vragen.
+    const c0 = PAGINAS.get(uri + '|' + naam);
+    if (c0 && Date.now() - c0.tijd < 30 * 60 * 1000) {
+      Object.assign(art, c0.data, { beeld: art.beeld || c0.data.beeld, laden: false });
+      this._tekenRechts();
+      return;
+    }
+    this._tekenRechts();
+    await this._haalArtiest(art);
+  }
+
+  // Een zoekopdracht plus de eigen bibliotheek. Geeft de muziekdienst niet op
+  // tijd antwoord (bij Spotify: afremming), dan geeft Music Assistant alleen de
+  // bibliotheek terug. Dat herkennen we aan een trage zoekopdracht zonder een
+  // enkel resultaat van de dienst; dan melden we het en proberen het na 30 s
+  // opnieuw (max 3 keer).
+  async _haalArtiest(art) {
+    const { uri, naam } = art;
+    const t0 = Date.now();
+    try {
+      const n = naam.toLowerCase();
+      const vanArt = (x) => (x.artists || []).some((a) => a.uri === uri || (a.name || '').toLowerCase() === n);
+      const [zoek, bib, eigenAlbums] = await Promise.all([
+        this._ma('search', { name: naam, media_type: ['artist', 'track', 'album', 'playlist'], limit: 25 })
+          .catch(() => ({})),
+        this._ma('get_library', { media_type: 'track', search: naam, limit: 500 })
+          .then((r) => (r.items || []).filter(vanArt)).catch(() => []),
+        this._ma('get_library', { media_type: 'album', search: naam, limit: 100 })
+          .then((r) => (r.items || []).filter(vanArt)).catch(() => []),
+      ]);
+      if (this._art !== art) return;
+      const dienst = [...(zoek.tracks || []), ...(zoek.albums || []), ...(zoek.playlists || [])]
+        .some((x) => BRON(x.uri) !== 'library');
+      art.afgekapt = !dienst && Date.now() - t0 > 6000;
+      if (!art.beeld) {
+        const a = (zoek.artists || []).find((x) => (x.name || '').toLowerCase() === n);
+        art.beeld = (a && (a.image || a.fanart_image)) || '';
+      }
+      art.top = (zoek.tracks || []).filter(vanArt);
+      // Topnummers alleen als de volgorde van een streamingdienst komt; uit
+      // de eigen bibliotheek zegt de zoekvolgorde niets over populariteit.
+      art.topEcht = art.top.some((x) => BRON(x.uri) !== 'library');
+      art.bib = bib;
+      const gezien = new Set();
+      art.albums = eigenAlbums.concat((zoek.albums || []).filter(vanArt)).filter((a) => {
+        const k = (a.name + '|' + (a.version || '')).toLowerCase();
+        if (gezien.has(k)) return false;
+        gezien.add(k);
+        return true;
+      });
+      const metNaam = (zoek.playlists || []).filter((p) => (p.name || '').toLowerCase().includes(n));
+      art.lijsten = metNaam.filter((p) => !/\bradio\b/i.test(p.name));
+      art.radioLijsten = metNaam.filter((p) => /\bradio\b/i.test(p.name));
+    } catch (e) {
+      this._fout(e);
+    }
+    art.laden = false;
+    if (!art.direct) this._direct(art);
+    if (!art.afgekapt) {
+      PAGINAS.set(uri + '|' + naam, { tijd: Date.now(), data: {
+        beeld: art.beeld, top: art.top, topEcht: art.topEcht, bib: art.bib,
+        albums: art.albums, lijsten: art.lijsten, radioLijsten: art.radioLijsten,
+        direct: art.direct, nieuw: art.nieuw,
+      } });
+    }
+    art.wacht = !!art.afgekapt && (art.pogingen || 0) < 3;
+    if (art.wacht) {
+      art.pogingen = (art.pogingen || 0) + 1;
+      setTimeout(() => { if (this._art === art) this._haalArtiest(art); }, 30000);
+    }
+    if (this._art === art && this._mode === 'artiest') this._tekenRechts();
+  }
+
+  // Een opdracht rechtstreeks aan Music Assistant. Eerst via de actie
+  // mass_queue.send_command (HACS-integratie mass_queue; de kaarteditor
+  // vult mass_queue_entry zelf in): een gewone actie, dus
+  // ook voor gebruikers zonder beheerdersrechten, zoals op een Nest Hub. Daarna
+  // via de ingress van de add-on (alleen beheerders).
+  async _mqEntry() {
+    const h = this._hass;
+    if (!h || !h.services || !h.services.mass_queue || !h.services.mass_queue.send_command) return null;
+    if (this._cfg.mass_queue_entry) return this._cfg.mass_queue_entry;
+    if (this._mqAuto !== undefined) return this._mqAuto;
+    this._mqAuto = null;
+    if (h.user && h.user.is_admin) {
+      try {
+        const l = await h.callWS({ type: 'config_entries/get', domain: 'mass_queue' });
+        const e = (l || []).find((x) => x.state === 'loaded');
+        this._mqAuto = (e && e.entry_id) || null;
+      } catch (e) { /* geen toegang */ }
+    }
+    return this._mqAuto;
+  }
+
+  async _maCmd(command, args, ms) {
+    const mq = await this._mqEntry();
+    if (mq) {
+      try {
+        const r = await Promise.race([
+          this._ws({
+            type: 'call_service', domain: 'mass_queue', service: 'send_command',
+            service_data: { config_entry_id: mq, command, data: args }, return_response: true,
+          }),
+          new Promise((_, nee) => setTimeout(() => nee(new Error('timeout')), ms || 30000)),
+        ]);
+        this._maRoute = 'mass_queue';
+        return r && r.response ? r.response.response : undefined;
+      } catch (e) { this._maFout = String((e && (e.message || e.code)) || e); }
+    }
+    const ma = await maVerbind(this._hass);
+    if (!ma) throw new Error('geen directe koppeling');
+    this._maRoute = 'ingress';
+    return maVraag(command, args, ms);
+  }
+
+  // Alle releases van de artiest rechtstreeks uit Music Assistant: albums,
+  // EP's, singles en live, met jaartal. Vervangt de albums uit de zoekfunctie
+  // (die er maximaal 25 geeft) zodra ze binnen zijn.
+  async _direct(art) {
+    try {
+      if (this._art !== art) return;
+      let pi = BRON(art.uri);
+      let id = (art.uri.split('/').pop() || '');
+      if (pi === 'library') {
+        const it = await this._maCmd('music/item_by_uri', { uri: art.uri }, 15000);
+        const m = ((it && it.provider_mappings) || []).find((x) => x.provider_instance !== 'library' && x.available !== false);
+        if (!m) return;
+        pi = m.provider_instance;
+        id = m.item_id;
+      }
+      const lijst = await this._maCmd('music/artists/artist_albums',
+        { item_id: id, provider_instance_id_or_domain: pi, in_library_only: false }, 90000);
+      if (!Array.isArray(lijst) || !lijst.length) return;
+      const beeld = (a) => {
+        const im = ((a.metadata && a.metadata.images) || []).find((x) => x.type === 'thumb' && x.remotely_accessible)
+          || ((a.metadata && a.metadata.images) || [])[0];
+        return (im && im.path) || '';
+      };
+      const gezien = new Set();
+      const releases = lijst.map((a) => ({
+        name: a.name, version: a.version || '', uri: a.uri, image: beeld(a),
+        year: a.year || 0, soort: (a.album_type || 'album').toLowerCase(),
+      })).filter((a) => {
+        const k = `${a.name}|${a.version}|${a.soort}`.toLowerCase();
+        if (gezien.has(k)) return false;
+        gezien.add(k);
+        return true;
+      }).sort((a, b) => ((a.soort in SOORT_VOLGORDE ? SOORT_VOLGORDE[a.soort] : 5) - (b.soort in SOORT_VOLGORDE ? SOORT_VOLGORDE[b.soort] : 5)) || (b.year - a.year));
+      if (this._art !== art) return;
+      art.albums = releases;
+      art.direct = true;
+      art.nieuw = releases.find((a) => a.soort === 'album') || null;
+      const c0 = PAGINAS.get(art.uri + '|' + art.naam);
+      if (c0) Object.assign(c0.data, { albums: art.albums, direct: true, nieuw: art.nieuw });
+      if (this._mode === 'artiest' && (art.tab === 0 || art.tab === 2)) this._tekenRechts();
+    } catch (e) { /* geen directe koppeling: de albums uit de zoekfunctie blijven staan */ }
+  }
+
+  _tekenArtiest() {
+    const el = this.shadowRoot.getElementById('right');
+    if (!el) return;
+    const oud = el.querySelector('.scrollbox .vlak');
+    const zelfde = this._getekend === this._art.uri + '|' + this._art.tab;
+    const st = oud && zelfde ? oud.scrollTop : 0;
+    el.innerHTML = this._artiestHtml();
+    this._getekend = this._art.uri + '|' + this._art.tab;
+    if (st) { const nw = el.querySelector('.scrollbox .vlak'); if (nw) nw.scrollTop = st; }
+    this._tegelSleutel = null;
+    requestAnimationFrame(() => { this._pasTegels(); this._toonRail(); this._pasOverzicht(); });
+  }
+
+  // Past er meer onder dan 5 nummers, dan tot 10 tonen in plaats van leeg scherm.
+  _pasOverzicht() {
+    const art = this._art;
+    if (!art || art.tab !== 0 || art.laden || art.gemeten) return;
+    const box = this.shadowRoot.querySelector('#right .scrollbox');
+    const inh = box && box.firstElementChild;
+    if (!box || !inh) return;
+    art.gemeten = true;
+    const ruimte = Math.floor((box.clientHeight - inh.scrollHeight) / 44);
+    const nieuw = Math.min(10, art.n + Math.max(0, ruimte));
+    if (nieuw > art.n && art.top.length > art.n) { art.n = nieuw; this._tekenRechts(); }
+  }
+
+  _tabsVan(art) {
+    const x = this._at();
+    return [
+      { i: 0, naam: x.overview },
+      { i: 1, naam: x.tracks },
+      { i: 2, naam: x.albums, weg: !art.laden && !art.albums.length },
+      { i: 3, naam: x.playlists, weg: !art.laden && !art.lijsten.length },
+      { i: 4, naam: x.radios },
+    ].filter((t) => !t.weg);
+  }
+
+  _artiestHtml() {
+    const art = this._art;
+    const x = this._at();
+    const kop = `<div class="kop">
+      <button class="terug" data-act="aterug">${svg('mdi:arrow-left')} ${esc(this._taal().back)}</button>
+      <div class="titel">${esc(art.naam)}</div>
+      <button class="alles" data-act="aspeel">${svg('mdi:play')}${esc(x.play)}</button>
+      <button class="rond" data-act="ashuffle" title="${esc(x.shuffle)}">${svg('mdi:shuffle-variant')}</button>
+      <button class="rond" data-act="aradio" data-u="${esc(art.uri)}" title="${esc(x.radio)}">${svg('mdi:radio')}</button>
+    </div>`;
+    const tabs = `<div class="chips">${this._tabsVan(art).map((t) =>
+      `<button class="${t.i === art.tab ? 'on' : ''}" data-act="atab" data-i="${t.i}">${esc(t.naam)}</button>`).join('')}</div>`;
+    if (art.laden && art.tab !== 4) return kop + tabs + `<div class="leeg">${esc(this._taal().loading)}</div>`;
+    const melding = art.afgekapt ? `<div class="traag">${esc(`${x.slow} ${art.wacht ? x.retrying : x.tryLater}`)}</div>` : '';
+    let body = '';
+    if (art.tab === 0) body = this._artOverzicht(art, x);
+    else if (art.tab === 1) body = this._artNummers(art, x);
+    else if (art.tab === 2) body = this._artTegels(art.albums, 'aalbum');
+    else if (art.tab === 3) body = this._artTegels(art.lijsten, 'alijst');
+    else body = this._artRadios(art, x);
+    return kop + tabs + melding + body;
+  }
+
+  _rijen(lijst, act, nummers, start) {
+    const s0 = start || 0;
+    return lijst.map((it, i) => {
+      const b = VEILIG(it.image || (it.album && it.album.image));
+      const img = nummers ? `<span class="nr">${i + 1}</span>`
+        : (b ? `<img loading="lazy" src="${esc(KLEIN(b))}">` : '<span></span>');
+      const extra = it.album && it.album.name ? ` <span>&middot; ${esc(it.album.name)}</span>` : '';
+      return `<button class="rij" data-act="${act}" data-i="${s0 + i}">${img}
+        <div class="tx"><b>${esc(it.name)}</b>${extra}</div><span class="du"></span></button>`;
+    }).join('');
+  }
+
+  _artOverzicht(art, x) {
+    const b = VEILIG(art.beeld);
+    let foto = b ? `<img class="foto" src="${esc(GROOT(b))}">` : `<div class="foto">${svg('mdi:account-music')}</div>`;
+    if (art.nieuw) {
+      const nb = VEILIG(art.nieuw.image);
+      const hoes = nb ? `<img src="${esc(GROOT(nb))}">` : `<div class="foto">${svg('mdi:album')}</div>`;
+      foto = `<button class="nieuw" data-act="anieuw">${hoes}<span class="wat">${esc(x.latestAlbum)}</span>
+        <span class="nm">${esc(art.nieuw.name)}</span><span class="jr">${art.nieuw.year || ''}</span></button>`;
+    }
+    const lijst = art.top.length ? art.top : art.bib;
+    const kopje = art.top.length ? (art.topEcht ? x.topTracks : x.tracksPlain) : x.yourTracks;
+    const rijen = lijst.length
+      ? `<div class="sub">${esc(kopje)}</div><div class="lijst vlak">${this._rijen(lijst.slice(0, art.n), 'atop', true)}</div>`
+      : `<div class="leeg">${esc(x.nothing)}</div>`;
+    return this._scrollbox(`<div class="ov">${foto}<div class="rechts">${rijen}</div></div>`);
+  }
+
+  _artNummers(art, x) {
+    // Eerst wat in je bibliotheek staat, daaronder wat zoeken oplevert. Alle
+    // nummers (uit de albums) pas na een tik op de knop, zodat er niet bij elk
+    // bezoek tientallen albums bij de muziekdienst worden opgevraagd.
+    if (!art.extra) {
+      const c0 = BEWAARD.get(art.uri + '|' + art.naam);
+      if (c0 && Date.now() - c0.tijd < 30 * 60 * 1000) art.extra = c0.lijst;
+    }
+    const namen = new Set(art.bib.map((t) => SLEUTEL(t.name)));
+    const bron = art.extra || (art.deel && art.deel.length ? art.deel : art.top);
+    const meer = bron.filter((t) => !namen.has(SLEUTEL(t.name)));
+    art.alle = art.bib.concat(meer);
+    let html = '';
+    if (art.bib.length) html += `<div class="sub">${esc(x.yourTracks)} (${art.bib.length})</div>` + this._rijen(art.bib, 'anr');
+    if (meer.length) {
+      html += `<div class="sub" style="margin-top:${art.bib.length ? 14 : 0}px">${esc(VUL(x.moreBy, { name: art.naam }))}</div>`
+        + this._rijen(meer, 'anr', false, art.bib.length);
+    }
+    if (!art.extra && art.albums.length) {
+      const v = art.voortgang;
+      const tekst = art.extraBezig ? VUL(x.fetching, { done: v ? v.klaar : 0, total: v ? v.totaal : art.albums.length }) : x.loadAll;
+      html += `<button class="rij" data-act="aalle" style="margin-top:10px"><span class="ri">${svg(art.extraBezig ? 'mdi:progress-download' : 'mdi:playlist-plus')}</span>
+        <div class="tx"><b id="voortgang">${esc(tekst)}</b></div><span class="du"></span></button>`;
+    }
+    if (!html) return `<div class="leeg">${esc(x.nothing)}</div>`;
+    return this._scrollbox(`<div class="lijst vlak">${html}</div>`);
+  }
+
+  _artTegels(lijst, act) {
+    if (!lijst.length) return `<div class="leeg">${esc(this._at().nothing)}</div>`;
+    const tiles = lijst.map((it, i) => {
+      const b = VEILIG(it.image);
+      const beeld = b ? `<img loading="lazy" src="${esc(GROOT(b))}">` : `<div class="ic">${svg('mdi:album')}</div>`;
+      const v = it.version ? ` (${esc(it.version)})` : '';
+      const x = this._at();
+      const info = it.soort ? `<br><small style="opacity:.7">${[it.year || '', (x.kinds || {})[it.soort] || it.soort].filter(Boolean).join(' · ')}</small>` : '';
+      return `<button class="tile" data-act="${act}" data-i="${i}">${beeld}<span>${esc(it.name)}${v}${info}</span></button>`;
+    }).join('');
+    return this._scrollbox(`<div class="tiles vlak">${tiles}</div>`);
+  }
+
+  _artRadios(art, x) {
+    const items = [{ naam: VUL(x.radioArtist, { name: art.naam }), uri: art.uri, icoon: 'mdi:account-music', radio: true, artiest: true }];
+    art.top.slice(0, 5).forEach((t) => items.push({ naam: VUL(x.radioTrack, { name: t.name }), uri: t.uri, beeld: t.image || (t.album && t.album.image), radio: true }));
+    (art.radioLijsten || []).forEach((p) => items.push({ naam: p.name, uri: p.uri, beeld: p.image, radio: false }));
+    art.radioItems = items;
+    const rijen = items.map((it, i) => {
+      const b = VEILIG(it.beeld);
+      const img = b ? `<img loading="lazy" src="${esc(KLEIN(b))}">` : `<span class="ri">${svg(it.icoon || 'mdi:radio')}</span>`;
+      return `<button class="rij" data-act="aradiorij" data-i="${i}">${img}
+        <div class="tx"><b>${esc(it.naam)}</b></div><span class="du"></span></button>`;
+    }).join('');
+    return this._scrollbox(`<div class="lijst vlak">${rijen}</div>`);
+  }
+
+  // Alle nummers van de artiest: de nummers van zijn albums plus wat zoeken
+  // oplevert (duetten op albums van anderen). Elk nummer een keer, op alfabet.
+  // Remaster, deluxe, mono en dergelijke tellen als hetzelfde nummer; live,
+  // akoestisch, remix en demo zijn een andere uitvoering en blijven staan.
+  // Verzamelalbums worden overgeslagen en het resultaat wordt 30 min bewaard.
+  async _laadAlle(art) {
+    if (art.extraBezig || art.extra) return;
+    const sleutel = art.uri + '|' + art.naam;
+    const c0 = BEWAARD.get(sleutel);
+    if (c0 && Date.now() - c0.tijd < 30 * 60 * 1000) { art.extra = c0.lijst; return; }
+    art.extraBezig = true;
+    art.deel = [];
+    if (this._art === art && this._mode === 'artiest' && art.tab === 1) this._tekenRechts();
+    const n = art.naam.toLowerCase();
+    // Geen verzamel- en live-albums: daar staan vooral dezelfde nummers nog een
+    // keer op (live-albums blijven te vinden onder Albums). Nieuwste eerst, singles
+    // als laatste: een single is meestal een nummer dat al op een album staat.
+    const echt = art.albums.filter((al) => al.soort !== 'compilation' && al.soort !== 'live'
+      && !VERZAMEL.test(al.name || ''));
+    const albums = (echt.length ? echt : art.albums).slice()
+      .sort((x, y) => ((x.soort === 'single' ? 1 : 0) - (y.soort === 'single' ? 1 : 0)) || ((y.year || 0) - (x.year || 0)));
+    // Een album dat nog niet bij Music Assistant bekend is kost bij Spotify 6 tot
+    // 20 s (afremming van de gedeelde sleutel). Een tegelijk, zodat het niet erger
+    // wordt en de muziek die speelt er geen last van heeft; max 25 s per album.
+    const max = (p) => Promise.race([p, new Promise((_, nee) => setTimeout(() => nee(new Error('timeout')), 25000))]);
+    art.voortgang = { klaar: 0, totaal: albums.length };
+    const gezocht = art.top.map((t) => ({
+      name: t.version ? `${t.name} (${t.version})` : t.name, uri: t.uri,
+      image: t.image || (t.album && t.album.image), album: t.album,
+    }));
+    const binnen = new Set();
+    const alles = [];
+    const maak = () => {
+      const gezien = new Set();
+      return alles.concat(gezocht).filter((t) => {
+        const k = SLEUTEL(t.name);
+        if (!k || gezien.has(k)) return false;
+        gezien.add(k);
+        return true;
+      }).sort((x, y) => x.name.localeCompare(y.name));
+    };
+    // De lijst vult zich terwijl hij laadt (hooguit elke 2 s opnieuw tekenen).
+    let laatst = 0;
+    const toon = (klaar) => {
+      const el = this._art === art && this.shadowRoot.getElementById('voortgang');
+      if (el) el.textContent = VUL(this._at().fetching, { done: art.voortgang.klaar, total: art.voortgang.totaal });
+      if (!klaar && Date.now() - laatst < 2000) return;
+      laatst = Date.now();
+      art.deel = maak();
+      if (this._art === art && this._mode === 'artiest' && art.tab === 1) this._tekenRechts();
+    };
+    for (const al of albums) {
+      // Kaart weg (ander tabblad van het dashboard): stoppen en niets bewaren.
+      if (!this.isConnected) { art.extraBezig = false; art.deel = null; return; }
+      if (!(al.soort === 'single' && binnen.has(SLEUTEL(al.name)))) {
+        const r = await max(this._hass.callWS({
+          type: 'media_player/browse_media', entity_id: this._speler(),
+          media_content_id: al.uri, media_content_type: 'album',
+        })).then((x) => ((x && x.children) || []).map((c) => {
+          let titel = c.title || '';
+          const k = titel.indexOf(' - ');
+          if (k > 0 && titel.slice(0, k).toLowerCase().includes(n)) titel = titel.slice(k + 3);
+          return { name: titel, uri: c.media_content_id, image: c.thumbnail || al.image, album: { name: al.name } };
+        })).catch(() => []);
+        r.forEach((t) => { binnen.add(SLEUTEL(t.name)); alles.push(t); });
+      }
+      art.voortgang.klaar += 1;
+      toon(false);
+    }
+    art.extra = maak();
+    art.deel = null;
+    BEWAARD.set(sleutel, { tijd: Date.now(), lijst: art.extra });
+    toon(true);
+  }
+
+  // Artiestradio: Music Assistant haalt eerst de hele mix bij de muziekdienst op
+  // en begint pas daarna (bij Spotify ruim een minuut). Daarom eerst het
+  // bovenste nummer meteen starten en de radio er in de achtergrond achteraan
+  // zetten; die vult de wachtrij zodra hij klaar is.
+  async _artRadio(art, el) {
+    const eerste = (art.top[0] || art.bib[0] || {}).uri;
+    if (!eerste) { this._speel(art.uri, true, el); return; }
+    await this._speel(eerste, false, el);
+    this._call('music_assistant', 'play_media',
+      { media_id: art.uri, enqueue: 'add', radio_mode: true }, { entity_id: this._speler() })
+      .catch((e) => this._fout(e));
+  }
+
+  // Shuffle die de kaart zelf aanzette (Shuffle-knop op de artiestpagina) gaat
+  // weer uit zodra je daarna iets anders kiest. Shuffle die je zelf aanzette
+  // met de knop onder de speler blijft van jou.
+  async _shuffleTerug() {
+    if (!this._shuffleDoorKaart || this._shuffleBezig) return;
+    this._shuffleDoorKaart = false;
+    try {
+      await this._call('media_player', 'shuffle_set', { shuffle: false }, { entity_id: this._speler() });
+    } catch (e) { /* niet erg */ }
+  }
+
+  async _artiestVanNu() {
+    const s = this._st(this._actief());
+    const naam = s && s.attributes && s.attributes.media_artist;
+    if (!naam) return;
+    const eerste = naam.split(/,| & | feat\.? | ft\.? /i)[0].trim();
+    try {
+      const r = await this._ma('search', { name: eerste, media_type: ['artist'], limit: 5 });
+      const lijst = r.artists || [];
+      const a = lijst.find((x) => (x.name || '').toLowerCase() === eerste.toLowerCase()) || lijst[0];
+      if (a) this._openArtiest(a, this._mode);
+    } catch (e) { this._fout(e); }
+  }
+
+  // Knoppen op de artiestpagina (data-act begint met 'a'). true = afgehandeld.
+  _artKlik(a, i, t) {
+    const art = this._art;
+    if (a === 'aterug') { this._mode = this._artTerug || 'home'; this._tekenRechts(); }
+    else if (a === 'atab') { art.tab = i; art.gemeten = false; this._tekenRechts(); }
+    else if (a === 'aspeel') this._speel(art.uri, false, t);
+    else if (a === 'aradio') this._artRadio(art, t);
+    else if (a === 'ashuffle') {
+      this._shuffleBezig = true;
+      this._call('media_player', 'shuffle_set', { shuffle: true }, { entity_id: this._speler() })
+        .catch(() => {}).then(() => this._speel(art.uri, false, t))
+        .then(() => { this._shuffleBezig = false; this._shuffleDoorKaart = true; });
+    }
+    else if (a === 'atop') {
+      const l = art.top.length ? art.top : art.bib;
+      this._speelLijst(l.map((x) => x.uri), i, t);
+    }
+    else if (a === 'anr') {
+      this._speelLijst((art.alle || []).map((x) => x.uri), i, t);
+    }
+    else if (a === 'aalbum' || a === 'alijst') {
+      const it = (a === 'aalbum' ? art.albums : art.lijsten)[i];
+      if (it) this._open(it, t, 'artiest');
+    }
+    else if (a === 'aalle') this._laadAlle(art);
+    else if (a === 'anieuw' && art.nieuw) this._open(art.nieuw, t, 'artiest');
+    else if (a === 'aradiorij') {
+      const it = (art.radioItems || [])[i];
+      if (it && it.artiest) this._artRadio(art, t);
+      else if (it) this._speel(it.uri, it.radio, t);
+    }
+    else return false;
+    return true;
   }
 
   _toets(t) {
@@ -1614,10 +2287,17 @@ class MusicAssistantTouchCard extends HTMLElement {
   }
 
   _klik(ev) {
-    const t = ev.composedPath().find((n) => n.dataset && n.dataset.act);
-    if (!t) return;
+    const pad = ev.composedPath();
+    const t = pad.find((n) => n.dataset && n.dataset.act);
+    if (!t) {
+      // Tik op de artiestnaam bij 'nu speelt': naar de artiestpagina.
+      if (pad.some((n) => n.classList && n.classList.contains('a') && n.closest && n.closest('.np'))) this._artiestVanNu();
+      return;
+    }
     const a = t.dataset.act;
     const i = t.dataset.i !== undefined ? parseInt(t.dataset.i, 10) : null;
+    if (a === 'shuffle') this._shuffleDoorKaart = false;
+    if (this._art && a.charAt(0) === 'a' && a !== 'alles' && this._artKlik(a, i, t)) return;
     if (a === 'zone') this._wisselZone(i, t);
     else if (a === 'link') this._ganaar(((this._cfg.links || [])[i] || {}).path);
     else if (a === 'vol+') this._volStap(1);
@@ -1805,6 +2485,7 @@ class MusicAssistantTouchCard extends HTMLElement {
 
   // ---------- rechterkolom ----------
   _tekenRechts() {
+    if (this._mode === 'artiest') { this._tekenArtiest(); return; }
     const el = this.shadowRoot.getElementById('right');
     if (!el) return;
     if (this._mode === 'home') el.innerHTML = this._homeHtml();
@@ -1918,7 +2599,7 @@ class MusicAssistantTouchCard extends HTMLElement {
     const telling = (this._bezig || !n) ? ''
       : `<span class="aantal">${n} ${n === 1 ? t.track : t.tracks}${extra}</span>`;
     const kop = `<div class="kop">
-      <button class="terug" data-act="terug">${svg('terug')} ${this._terug === 'home' ? t.back : t.results}</button>
+      <button class="terug" data-act="terug">${svg('terug')} ${this._terug === 'artiest' && this._art ? esc(this._art.naam) : (this._terug === 'home' ? t.back : t.results)}</button>
       <div class="titel">${esc(this._detTitel)}${telling}</div>
       <button class="alles" data-act="alles">${t.playAll}</button></div>`;
     if (this._bezig) return kop + `<div class="leeg">${t.loading}</div>`;
@@ -2201,6 +2882,26 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
     this._hass = hass;
     if (eerste || this._vuil) this._teken();
     else this.shadowRoot.querySelectorAll('ha-form').forEach((f) => { f.hass = hass; });
+    this._zoekMassQueue();
+  }
+
+  // Is de HACS-integratie mass_queue er, dan vult de editor zelf in welke het
+  // is (mass_queue_entry). Daarmee haalt de kaart de volledige discografie van
+  // een artiest op, ook voor gebruikers zonder beheerdersrechten (Nest Hub).
+  // Alleen een beheerder kan dit opzoeken; in de editor is dat altijd zo.
+  async _zoekMassQueue() {
+    const h = this._hass;
+    if (this._mqGezocht || !this._cfg || !h || !h.services || !h.services.mass_queue) return;
+    this._mqGezocht = true;
+    if (!h.user || !h.user.is_admin) return;
+    try {
+      const l = await h.callWS({ type: 'config_entries/get', domain: 'mass_queue' });
+      const e = (l || []).find((x) => x.state === 'loaded');
+      if (e && e.entry_id !== this._cfg.mass_queue_entry) {
+        this._cfg = { ...this._cfg, mass_queue_entry: e.entry_id };
+        this._melden();
+      }
+    } catch (e) { /* niet erg: dan zonder mass_queue */ }
   }
 
   _ed() {

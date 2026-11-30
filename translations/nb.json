@@ -1,4 +1,3 @@
-
 {
   "languageName": "Norsk bokmål",
   "types": {
@@ -33,6 +32,36 @@
   "playingOn": "spilles av på",
   "shuffle": "Tilfeldig rekkefølge",
   "repeat": "Gjenta",
+  "artist": {
+    "overview": "Oversikt",
+    "tracks": "Spor",
+    "albums": "Album",
+    "playlists": "Spillelister",
+    "radios": "Radio",
+    "topTracks": "Mest populære",
+    "tracksPlain": "Spor",
+    "yourTracks": "Dine spor",
+    "moreBy": "Mer fra {name}",
+    "loadAll": "Last inn alle spor",
+    "fetching": "Henter album: {done} av {total}",
+    "play": "Spill av",
+    "shuffle": "Tilfeldig",
+    "radio": "Radio",
+    "radioArtist": "{name}-radio",
+    "radioTrack": "Radio basert på {name}",
+    "latestAlbum": "Nyeste album",
+    "nothing": "Ingenting funnet.",
+    "slow": "Musikktjenesten svarer ikke nå, du ser bare ditt eget bibliotek.",
+    "retrying": "Prøver igjen om et halvt minutt.",
+    "tryLater": "Prøv igjen senere.",
+    "kinds": {
+      "album": "Album",
+      "ep": "EP",
+      "single": "Singel",
+      "live": "Live",
+      "compilation": "Samlealbum"
+    }
+  },
   "editor": {
     "general": "Generelt",
     "speakers": "Høyttalere",
