@@ -60,7 +60,8 @@
       "single": "Singel",
       "live": "Live",
       "compilation": "Samlealbum"
-    }
+    },
+    "noMassQueue": "Bare albumene et søk finner. Installer HACS-integrasjonen mass_queue for hele diskografien."
   },
   "editor": {
     "general": "Generelt",
@@ -125,6 +126,8 @@
     "layoutAuto": "Automatisk: avspilleren øverst når skjermen står på høykant",
     "layoutColumns": "Alltid to kolonner",
     "layoutStacked": "Alltid avspiller øverst",
-    "show_volume": "Vis volumkontroll"
+    "show_volume": "Vis volumkontroll",
+    "massQueueTip": "Anbefalt: installer HACS-integrasjonen mass_queue. Da viser artistsiden hele diskografien, også på en Nest Hub. Uten den får du bare albumene et søk finner.",
+    "massQueueFound": "mass_queue funnet. Artistsiden viser hele diskografien."
   }
 }

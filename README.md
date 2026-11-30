@@ -13,7 +13,7 @@ It started on a second-hand Nest Hub, and that is still where it stands out. A N
 - **Music follows you.** Your speakers are zones. Switch while something plays and the queue moves to the other speaker.
 - **Tiles for what you play.** Your playlists, radio stations and mixes as covers. Write the list yourself, or let Music Assistant fill it: recently played, favourites, a random dozen albums.
 - **Search that goes deeper.** Tracks, albums, artists and playlists. An album opens its tracks, an artist opens a page of their own.
-- **An artist page.** Top tracks, the latest album, every track, the full discography, playlists and artist radio. See [The artist page](#the-artist-page).
+- **An artist page.** Top tracks, the latest album, every track, the full discography, playlists and artist radio. Install [mass_queue](https://github.com/droans/mass_queue) as well to get every album. See [The artist page](#the-artist-page).
 - **Any music source.** It talks to Music Assistant, so Spotify, local files, Plex, Jellyfin, Tidal, Qobuz, YouTube Music, radio and the rest all work.
 - **No YAML needed.** Everything is in the card editor, in English, Dutch or Norwegian.
 
@@ -102,7 +102,10 @@ The card is in the HACS default list:
 
 Or copy `touch-music-card.js` to `config/www/` yourself and add it under Settings → Dashboards → three dots → Resources as `/local/touch-music-card.js`, type JavaScript module.
 
-You need the [Music Assistant](https://www.music-assistant.io/) integration set up with at least one provider and at least one player. Nothing else.
+You need the [Music Assistant](https://www.music-assistant.io/) integration set up with at least one provider and at least one player.
+
+> [!TIP]
+> **Recommended: also install [mass_queue](https://github.com/droans/mass_queue).** It is a HACS integration. With it the [artist page](#the-artist-page) shows the full discography of an artist, also on a Nest Hub. Without it you only get the albums a search finds. Install it in HACS, add it under Settings → Devices & services, then open the card in the editor once and save. The editor fills in `mass_queue_entry` by itself and shows a green line when it found mass_queue.
 
 ## Getting started
 

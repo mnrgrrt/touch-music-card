@@ -60,7 +60,8 @@
       "single": "Single",
       "live": "Live",
       "compilation": "Compilation"
-    }
+    },
+    "noMassQueue": "Only the albums a search finds. Install the HACS integration mass_queue for the full discography."
   },
   "editor": {
     "general": "General",
@@ -125,6 +126,8 @@
     "layoutAuto": "Automatic: player on top when the screen stands upright",
     "layoutColumns": "Always two columns",
     "layoutStacked": "Always player on top",
-    "show_volume": "Show volume control"
+    "show_volume": "Show volume control",
+    "massQueueTip": "Recommended: install the HACS integration mass_queue. Then the artist page shows the full discography, also on a Nest Hub. Without it you only get the albums a search finds.",
+    "massQueueFound": "mass_queue found. The artist page shows the full discography."
   }
 }

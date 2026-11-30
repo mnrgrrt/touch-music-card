@@ -22,7 +22,7 @@
 //
 // https://github.com/mnrgrrt/touch-music-card - MIT licensed.
 
-const VERSIE = '2.7.0';
+const VERSIE = '2.7.1';
 
 const KLEIN = (u) => (u || '')
   .replace('ab67616d0000b273', 'ab67616d00004851')
@@ -1541,7 +1541,11 @@ class MusicAssistantTouchCard extends HTMLElement {
     let body = '';
     if (art.tab === 0) body = this._artOverzicht(art, x);
     else if (art.tab === 1) body = this._artNummers(art, x);
-    else if (art.tab === 2) body = this._artTegels(art.albums, 'aalbum');
+    else if (art.tab === 2) {
+      const h = this._hass;
+      const geenMq = !art.direct && !(h && h.services && h.services.mass_queue);
+      body = (geenMq ? `<div class="traag">${esc(x.noMassQueue)}</div>` : '') + this._artTegels(art.albums, 'aalbum');
+    }
     else if (art.tab === 3) body = this._artTegels(art.lijsten, 'alijst');
     else body = this._artRadios(art, x);
     return kop + tabs + melding + body;
@@ -2609,6 +2613,13 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
       { config_entry_id: c.config_entry_id || '' },
       (v) => { this._cfg.config_entry_id = v.config_entry_id; this._melden(); }
     ));
+    const mqEr = !!(this._hass.services && this._hass.services.mass_queue);
+    const mqTip = document.createElement('ha-alert');
+    mqTip.setAttribute('alert-type', mqEr ? 'success' : 'info');
+    mqTip.style.cssText = 'display:block;margin:8px 0';
+    mqTip.innerHTML = mqEr ? esc(ed.massQueueFound)
+      : `${esc(ed.massQueueTip)} <a href="https://github.com/droans/mass_queue" target="_blank" rel="noopener">mass_queue</a>`;
+    algVak.appendChild(mqTip);
 
     algVak.appendChild(this._paneel(ed.display, this._form(
       [
