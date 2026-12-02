@@ -96,6 +96,7 @@
     "joinMembers": "disse høyttalerne",
     "uri": "Medie-ID",
     "image": "URL til omslagsbilde (valgfritt)",
+    "image_entity": "Bildeentitet (valgfritt)",
     "uriHint": "En Music Assistant-medie-ID, for eksempel library://playlist/65. Utviklerverktøy > Handlinger > «Music Assistant: Search» gir deg ID-en til det du søker etter. Se README.",
     "play": "Spill av umiddelbart",
     "radio": "Radiomodus",

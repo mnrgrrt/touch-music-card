@@ -96,6 +96,7 @@
     "joinMembers": "these speakers",
     "uri": "Media id",
     "image": "Cover image URL (optional)",
+    "image_entity": "Image entity (optional)",
     "uriHint": "A Music Assistant media id, for example library://playlist/65. Developer tools > Actions > \"Music Assistant: Search\" returns the id of anything you search for - see the README.",
     "play": "Play straight away",
     "radio": "Radio mode",

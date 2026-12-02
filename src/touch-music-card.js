@@ -817,6 +817,11 @@ class MusicAssistantTouchCard extends HTMLElement {
   // Assistant's own placeholder logo as their cover, and fetching that over a
   // deliberate icon makes the wall of tiles worse, not fresher.
   _tegelBeeld(t) {
+    const toestand = t.image_entity && this._hass
+      && this._hass.states[t.image_entity];
+    const entiteit = VEILIG(toestand && toestand.attributes
+      && (toestand.attributes.entity_picture_local || toestand.attributes.entity_picture));
+    if (entiteit) return entiteit;
     const eigen = VEILIG(t.image);
     if (eigen) return eigen;
     if (t.icon) return '';
@@ -832,8 +837,14 @@ class MusicAssistantTouchCard extends HTMLElement {
 
   set hass(hass) {
     const eerste = !this._hass;
+    const vorige = this._hass;
     this._hass = hass;
     if (eerste || !this.shadowRoot.firstChild) this._bouw();
+    else if (this._mode === 'home' && this._cats.some((cat) =>
+      (cat.tiles || []).some((tile) => tile.image_entity
+        && vorige.states[tile.image_entity] !== hass.states[tile.image_entity]))) {
+      this._tekenRechts();
+    }
     this._pasThemaToe();
     this._syncSpeler();
   }
@@ -2799,6 +2810,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
       ] },
       { name: 'uri', required: true, selector: { text: {} } },
       { name: 'image', selector: { text: {} } },
+      { name: 'image_entity', selector: { entity: { filter: { domain: 'image' } } } },
       { name: '', type: 'grid', schema: [
         { name: 'play', selector: { boolean: {} } },
         { name: 'radio_mode', selector: { boolean: {} } },
@@ -2881,10 +2893,12 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         rij.className = 'tegel';
         rij.appendChild(this._form(tSchema, {
           name: tg.name || '', icon: this._mdi(tg.icon), uri: tg.uri || '',
-          image: tg.image || '', play: !!tg.play, radio_mode: !!tg.radio_mode,
+          image: tg.image || '', image_entity: tg.image_entity || '',
+          play: !!tg.play, radio_mode: !!tg.radio_mode,
         }, (v) => {
           const nt = { name: v.name, uri: v.uri };
-          if (v.image) nt.image = v.image;
+          if (v.image_entity) nt.image_entity = v.image_entity;
+          else if (v.image) nt.image = v.image;
           else if (v.icon) nt.icon = v.icon;
           if (v.play) nt.play = true;
           if (v.radio_mode) nt.radio_mode = true;

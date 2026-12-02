@@ -96,6 +96,7 @@
     "joinMembers": "met deze speakers",
     "uri": "Media-id",
     "image": "Afbeelding-URL (optioneel)",
+    "image_entity": "Afbeeldingsentiteit (optioneel)",
     "uriHint": "Een Music Assistant media-id, bijvoorbeeld library://playlist/65. Ontwikkelhulpmiddelen > Acties > \"Music Assistant: Search\" geeft het id van alles wat je zoekt - zie de README.",
     "play": "Meteen afspelen",
     "radio": "Radiomodus",

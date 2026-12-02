@@ -335,6 +335,7 @@ If Music Assistant can also reach the speaker with one of its own providers (Chr
 | `uri` | — | Required. A Music Assistant media id — see [Finding media ids](#finding-media-ids). |
 | `name` | — | The label under the tile. |
 | `image` | fetched | A cover image URL. Leave it out and the card uses whatever cover Music Assistant has for this `uri` right now; set it to pin one particular image. If neither exists, the tile shows its icon. |
+| `image_entity` | — | A Home Assistant `image` entity. The tile uses its current image and updates when the entity changes; it takes precedence over `image`. |
 | `icon` | — | One of the card's built-in icons, or an `mdi:` name. |
 | `play` | `false` | Always play this tile straight away, whatever `tile_action` says. |
 | `radio_mode` | `false` | Start it in Music Assistant's radio mode, which keeps picking similar tracks. |
