@@ -25,7 +25,7 @@
 //
 // https://github.com/mnrgrrt/touch-music-card - MIT licensed.
 
-const VERSIE = '2.7.1';
+const VERSIE = '2.7.2';
 
 const KLEIN = (u) => (u || '')
   .replace('ab67616d0000b273', 'ab67616d00004851')
@@ -1246,11 +1246,7 @@ class MusicAssistantTouchCard extends HTMLElement {
     const vorige = this._hass;
     this._hass = hass;
     if (eerste || !this.shadowRoot.firstChild) this._bouw();
-    else if (this._mode === 'home' && this._cats.some((cat) =>
-      (cat.tiles || []).some((tile) => tile.image_entity
-        && vorige.states[tile.image_entity] !== hass.states[tile.image_entity]))) {
-      this._tekenRechts();
-    }
+    else this._volgBeelden(vorige);
     this._pasThemaToe();
     this._syncSpeler();
   }
@@ -2533,17 +2529,41 @@ class MusicAssistantTouchCard extends HTMLElement {
     if (cat.source && !lijst.length) {
       return chips + `<div class="leeg">${this._taal().loading}</div>`;
     }
-    const tiles = lijst.map((t, i) => {
-      const b = this._tegelBeeld(t);
-      const ic = `<div class="ic">${svg(t.icon || (SOORT_VAN(t.uri) === 'radio' ? 'radio' : 'muziek'))}</div>`;
-      // An image that will not load (a site that refuses hotlinking, a dead
-      // link) falls back to the icon instead of leaving a broken picture.
-      const beeld = b
-        ? `<img loading="lazy" src="${esc(GROOT(b))}" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template>${ic}</template>`
-        : ic;
-      return `<button class="tile" data-act="tegel" data-i="${i}">${beeld}<span>${esc(t.name)}</span></button>`;
-    }).join('');
+    const tiles = lijst.map((t, i) =>
+      `<button class="tile" data-act="tegel" data-i="${i}">${this._tegelInhoud(t)}</button>`).join('');
     return chips + this._scrollbox(`<div class="tiles vlak">${tiles}</div>`);
+  }
+
+  // Picture and label of one tile. An image that will not load (a site that
+  // refuses hotlinking, a dead link) falls back to the icon instead of leaving
+  // a broken picture.
+  _tegelInhoud(t) {
+    const b = this._tegelBeeld(t);
+    const ic = `<div class="ic">${svg(t.icon || (SOORT_VAN(t.uri) === 'radio' ? 'radio' : 'muziek'))}</div>`;
+    const beeld = b
+      ? `<img loading="lazy" src="${esc(GROOT(b))}" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template>${ic}</template>`
+      : ic;
+    return `${beeld}<span>${esc(t.name)}</span>`;
+  }
+
+  // A tile with image_entity follows that entity. Home Assistant changes the
+  // entity's state object every few minutes only to renew the access token in
+  // its picture URL, so compare the picture without the token, and redraw just
+  // that one tile: redrawing the whole grid would jump back to the top.
+  _volgBeelden(vorige) {
+    if (this._mode !== 'home' || !vorige) return;
+    const cat = this._cats[this._cat] || {};
+    if (!(cat.tiles || []).some((t) => t.image_entity)) return;
+    const kaal = (st) => {
+      const a = (st && st.attributes) || {};
+      return `${st ? st.state : ''}|${String(a.entity_picture_local || a.entity_picture || '').replace(/([?&])token=[^&]*/, '$1')}`;
+    };
+    this._tegelsVan(cat).forEach((t, i) => {
+      if (!t.image_entity) return;
+      if (kaal(vorige.states[t.image_entity]) === kaal(this._hass.states[t.image_entity])) return;
+      const knop = this.shadowRoot.querySelector(`#right .tile[data-act="tegel"][data-i="${i}"]`);
+      if (knop) knop.innerHTML = this._tegelInhoud(t);
+    });
   }
 
   // De categorietabs, met de zoekknop als laatste tab rechts.
