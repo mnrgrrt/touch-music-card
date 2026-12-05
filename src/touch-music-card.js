@@ -584,15 +584,19 @@ ha-icon { pointer-events:none; }
    Nest Hub; on a tall card the cover sits lower and the glow stayed behind.
    In the flow, with a negative margin as big as itself, it takes no room and
    sits exactly behind the cover wherever that ends up. */
+/* Centred on the cover: half the size difference above, the rest below. */
 @container (min-width: 401px) {
   .wrap:not(.staand) .np .glow { position:relative; top:auto; left:auto; transform:none;
-                                 flex:0 0 auto; margin:0 0 -180px; }
+                                 flex:0 0 auto; margin:-6px 0 -174px; }
 }
 @container (min-width: 401px) and (max-width: 940px) {
-  .wrap:not(.staand) .np .glow { margin-bottom:-150px; }
+  .wrap:not(.staand) .np .glow { margin:-5px 0 -145px; }
+}
+@container (min-width: 401px) and (max-width: 780px) {
+  .wrap:not(.staand) .np .glow { margin:-16px 0 -134px; }
 }
 @container (min-width: 401px) and (max-width: 560px) {
-  .wrap:not(.staand) .np .glow { margin-bottom:-110px; }
+  .wrap:not(.staand) .np .glow { margin:-3px 0 -107px; }
 }
 /* player_width: the share of the card for the player, as a percentage. Only in
    two columns; stacked and phone layouts ignore it. The cover grows with the
