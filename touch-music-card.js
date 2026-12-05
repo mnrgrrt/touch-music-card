@@ -25,7 +25,7 @@
 //
 // https://github.com/mnrgrrt/touch-music-card - MIT licensed.
 
-const VERSIE = '2.8.2';
+const VERSIE = '2.8.3';
 
 const KLEIN = (u) => (u || '')
   .replace('ab67616d0000b273', 'ab67616d00004851')
@@ -2383,6 +2383,22 @@ class MusicAssistantTouchCard extends HTMLElement {
       this._hoesKijker.observe(wrapEl);
     }
     this.shadowRoot.addEventListener('click', (ev) => this._klik(ev));
+    // A picture from this Home Assistant's own www folder (/local/...) may be
+    // written with an address that this screen cannot reach: the public name
+    // behind a reverse proxy, on a Nest Hub in a separate network that only
+    // knows Home Assistant by its local address. When such a picture fails,
+    // try the same path on the address this dashboard came from, before the
+    // icon takes over.
+    this.shadowRoot.addEventListener('error', (ev) => {
+      const img = ev.target;
+      if (!img || img.tagName !== 'IMG' || img.dataset.eigen) return;
+      let u;
+      try { u = new URL(img.getAttribute('src'), location.href); } catch (e) { return; }
+      if (u.origin === location.origin || !u.pathname.startsWith('/local/')) return;
+      img.dataset.eigen = '1';
+      ev.stopPropagation();
+      img.src = location.origin + u.pathname + u.search;
+    }, true);
     this.shadowRoot.addEventListener('pointerdown', (ev) => {
       const t = ev.composedPath().find((n) => n.dataset && n.dataset.act);
       if (t && (t.dataset.act === 'op' || t.dataset.act === 'neer')) {
