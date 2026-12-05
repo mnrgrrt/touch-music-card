@@ -967,6 +967,9 @@ ha-icon { pointer-events:none; }
   .wrap.staand .np .glow { grid-column:2; left:calc(var(--cv2) / 2); width:calc(var(--cv2) + 10px);
                            height:calc(var(--cv2) + 10px); }
   .wrap.staand .np .tx { grid-column:3; padding-left:clamp(14px, 3cqw, 38px); }
+  /* A radio stream has no progress: keep its room, invisible, so the buttons
+     below do not jump up and down when you switch. */
+  .wrap.staand .np .voort.leeg { visibility:hidden; }
 }
 @container (max-width: 700px) {
   .wrap.staand .volrow { grid-template-columns:36px minmax(0,1fr) 36px auto; }
