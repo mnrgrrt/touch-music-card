@@ -543,7 +543,13 @@ ha-icon { pointer-events:none; }
   /* A radio stream has no progress: keep its room, invisible, so the buttons
      below do not jump up and down when you switch. */
   .wrap.staand .np .voort.leeg { visibility:hidden; }
+  /* Room between the speakers and the cover, the same as between the volume
+     and the tiles, instead of the cover sticking to the speaker buttons. */
+  .wrap.staand .np { padding-top:clamp(16px, 2.5cqw, 30px); }
 }
+/* Upright, an empty message line takes no room: otherwise it added a gap
+   below the volume that was bigger than the one above the cover. */
+.wrap.staand #melding:empty { min-height:0; padding:0; }
 @container (max-width: 700px) {
   .wrap.staand .volrow { grid-template-columns:36px minmax(0,1fr) 36px auto; }
   .wrap.staand .volrow .vollbl { position:static; transform:none; margin-left:0; }
@@ -564,7 +570,7 @@ ha-icon { pointer-events:none; }
      what is left, so a long title still runs to the edge. */
   .np { flex:0 0 auto; display:grid;
         grid-template-columns:minmax(0,1fr) 96px minmax(0,190px) minmax(0,1fr);
-        column-gap:0; align-items:center; text-align:left; padding:4px 0 0; }
+        column-gap:0; align-items:center; text-align:left; padding:14px 0 0; }
   .np .art, .np .leegart { grid-column:2; grid-row:1; width:96px; height:96px; border-radius:10px; }
   .np .leegart ha-icon { --mdc-icon-size:34px; }
   .np .glow { grid-column:2; grid-row:1; left:48px; top:-4px; width:104px; height:104px; }
