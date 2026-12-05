@@ -22,7 +22,7 @@
 //
 // https://github.com/mnrgrrt/touch-music-card - MIT licensed.
 
-const VERSIE = '2.7.2';
+const VERSIE = '2.8.0';
 
 const KLEIN = (u) => (u || '')
   .replace('ab67616d0000b273', 'ab67616d00004851')
@@ -574,6 +574,33 @@ ha-icon { pointer-events:none; }
      the screen below it, and the tiles get what the player leaves over. */
   .wrap.staand { grid-template-rows:auto auto; }
   .wrap.staand.vul { height:var(--mc-h); grid-template-rows:auto minmax(340px,1fr); }
+}
+/* scale: the whole card in one go. zoom (not transform) so the layout itself
+   gets the room: a card zoomed 1.5x on a 1536 wide tablet lays out like a
+   1024 wide Nest Hub and is then drawn 1.5 times as big. */
+.schaal { display:block; }
+/* Two columns: the glow travels with the cover. It used to hang at the top of
+   the column, which only looked right while the column was about as high as a
+   Nest Hub; on a tall card the cover sits lower and the glow stayed behind.
+   In the flow, with a negative margin as big as itself, it takes no room and
+   sits exactly behind the cover wherever that ends up. */
+@container (min-width: 401px) {
+  .wrap:not(.staand) .np .glow { position:relative; top:auto; left:auto; transform:none;
+                                 flex:0 0 auto; margin:0 0 -180px; }
+}
+@container (min-width: 401px) and (max-width: 940px) {
+  .wrap:not(.staand) .np .glow { margin-bottom:-150px; }
+}
+@container (min-width: 401px) and (max-width: 560px) {
+  .wrap:not(.staand) .np .glow { margin-bottom:-110px; }
+}
+/* player_width: the share of the card for the player, as a percentage. Only in
+   two columns; stacked and phone layouts ignore it. The cover grows with the
+   column, up to 200px, so a wide player does not hold a tiny cover. */
+@container (min-width: 401px) {
+  .wrap.pw:not(.staand) { grid-template-columns:var(--pw) 1px minmax(0,1fr); }
+  .wrap.pw:not(.staand) .np .art, .wrap.pw:not(.staand) .np .leegart {
+    width:min(70%, 200px); height:auto; aspect-ratio:1; }
 }
 /* Artiestpagina */
   .kop .rond { flex:0 0 auto; width:30px; height:30px; border-radius:50%; background:var(--ov1,rgba(255,255,255,.08));
@@ -1804,7 +1831,7 @@ class MusicAssistantTouchCard extends HTMLElement {
     // vult dat. Werkt in elk soort weergave (sections, panel, masonry).
     const vul = this._cfg.fill === true;
     const h = (this._cfg.height || 556) + 'px';
-    this.shadowRoot.innerHTML = `<style>${STYLE}</style>
+    this.shadowRoot.innerHTML = `<style>${STYLE}</style><div class="schaal">
       <div class="wrap" style="--mc-h:${h};--zn:${this._zoneLijst().length}">
         <div class="col left">
           <div class="zones" id="zones"></div>
@@ -1823,7 +1850,7 @@ class MusicAssistantTouchCard extends HTMLElement {
         </div>
         <div class="scheiding"></div>
         <div class="col right" id="right"></div>
-      </div>`;
+      </div></div>`;
     this._pasLayout();
     if (!this._staandLuister && window.matchMedia) {
       this._staandLuister = () => this._pasLayout();
@@ -1841,10 +1868,17 @@ class MusicAssistantTouchCard extends HTMLElement {
       // card's top, and re-measuring then made the card grow under your finger.
       requestAnimationFrame(() => this._vulHoogte());
       [400, 1200, 3000].forEach((t) => setTimeout(() => this._vulHoogte(), t));
-      if (!this._maatLuister) {
-        this._maatLuister = () => this._vulHoogte();
-        window.addEventListener('resize', this._maatLuister);
-      }
+    }
+    if (!this._maatLuister) {
+      this._maatLuister = () => { this._pasSchaal(); this._vulHoogte(); };
+      window.addEventListener('resize', this._maatLuister);
+    }
+    // The card can change width without the window doing so (sidebar, edit mode).
+    if (!this._maatKijker && window.ResizeObserver) {
+      this._maatKijker = new ResizeObserver(() => {
+        if (Math.round(this.clientWidth) !== this._schaalW) { this._pasSchaal(); this._vulHoogte(); }
+      });
+      this._maatKijker.observe(this);
     }
     this.shadowRoot.addEventListener('click', (ev) => this._klik(ev));
     this.shadowRoot.addEventListener('pointerdown', (ev) => {
@@ -2007,7 +2041,40 @@ class MusicAssistantTouchCard extends HTMLElement {
     wrap.classList.toggle('geenvol', this._cfg.show_volume === false);
     wrap.classList.toggle('eenzone', this._zoneLijst().length <= 1);
     wrap.classList.toggle('vul', this._cfg.fill === true);
+    const pw = Number(this._cfg.player_width);
+    const metPw = pw >= 10 && pw <= 70;
+    wrap.classList.toggle('pw', metPw);
+    if (metPw) wrap.style.setProperty('--pw', pw + '%');
+    else wrap.style.removeProperty('--pw');
     this._tegelSleutel = null;
+    this._pasSchaal();
+  }
+
+  // scale: a number makes everything that many times bigger. Left out (or
+  // 'auto') the two-column layout grows by itself on a wide card: up to 1024
+  // it stays exactly as on a Nest Hub, above that it grows with the width, to
+  // at most 1.6 times. The stacked layout already grows by its own rules.
+  _schaalNu() {
+    const s = this._cfg.scale;
+    const n = Number(s);
+    if (s != null && s !== '' && s !== 'auto' && n > 0) return Math.max(0.5, Math.min(2.5, n));
+    const wrap = this.shadowRoot && this.shadowRoot.querySelector('.wrap');
+    const w = this.clientWidth || 0;
+    if (!wrap || wrap.classList.contains('staand') || w <= 1024) return 1;
+    return Math.min(1.6, w / 1024);
+  }
+
+  _pasSchaal() {
+    const vak = this.shadowRoot && this.shadowRoot.querySelector('.schaal');
+    if (!vak) return;
+    this._schaalW = Math.round(this.clientWidth);
+    const f = Math.round(this._schaalNu() * 1000) / 1000;
+    if (f === this._schaal) return;
+    this._schaal = f;
+    if (f === 1) vak.style.removeProperty('zoom'); else vak.style.zoom = String(f);
+    this._tegelSleutel = null;
+    this._vulH = null;
+    this._vulHoogte();
   }
 
   _vulHoogte() {
@@ -2020,7 +2087,9 @@ class MusicAssistantTouchCard extends HTMLElement {
     const h = Math.max(300, Math.round(window.innerHeight - boven - marge));
     if (h === this._vulH) return;
     this._vulH = h;
-    wrap.style.setProperty('--mc-h', h + 'px');
+    // Inside the zoom a pixel counts f times: divide, so the card still ends
+    // exactly at the bottom of the screen.
+    wrap.style.setProperty('--mc-h', Math.round(h / (this._schaal || 1)) + 'px');
   }
 
   // Passen er drie rijen tegels nog net niet? Dan de tegels een paar pixels
@@ -2362,6 +2431,22 @@ class MusicAssistantTouchCard extends HTMLElement {
     });
   }
 
+  // Is what plays the uri of a tile with image_entity, the player shows that
+  // entity's picture too: a station without artwork of its own then gets the
+  // picture you made for it, also in the player.
+  _eigenHoes(uri) {
+    if (!uri || !this._hass) return '';
+    for (const cat of this._cats || []) {
+      for (const t of cat.tiles || []) {
+        if (!t.image_entity || t.uri !== uri) continue;
+        const st = this._hass.states[t.image_entity];
+        const b = VEILIG(st && st.attributes && (st.attributes.entity_picture_local || st.attributes.entity_picture));
+        if (b) return b;
+      }
+    }
+    return '';
+  }
+
   _syncSpeler() {
     const sr = this.shadowRoot;
     if (!sr || !sr.getElementById('np')) return;
@@ -2389,7 +2474,7 @@ class MusicAssistantTouchCard extends HTMLElement {
     const s = this._st(ent);
     const np = sr.getElementById('np');
     const a = this._metaLater(ent, (s && s.attributes) || {});
-    const pic = a.entity_picture_local || a.entity_picture || '';
+    const pic = this._eigenHoes(a.media_content_id) || a.entity_picture_local || a.entity_picture || '';
     const t = this._taal();
     const nietMA = ent === eigen && !!this._maSpeler(this._zoneCfg().entity).nietMA;
     const titel = nietMA ? t.noMaInfo : (a.media_title || (s ? t.nothingPlaying : t.playerNotFound));
@@ -2409,7 +2494,7 @@ class MusicAssistantTouchCard extends HTMLElement {
     // Alleen hertekenen als er iets veranderd is - anders bouwt de kaart het
     // hoesje bij elke statuswijziging in huis opnieuw op en wordt hij traag.
     const sig = [ent, eigen, toon, titel, artiest, a.media_content_id,
-      pic.split('&cache=')[0], a.shuffle, a.repeat, a.media_duration].join('|');
+      pic.split('&cache=')[0].replace(/([?&])token=[^&]*/, '$1'), a.shuffle, a.repeat, a.media_duration].join('|');
     if (sig === this._npSig) { this._toonVoortgang(); return; }
     this._npSig = sig;
     // Speelt het ergens anders dan op de gekozen zone? Laat zien waar.
@@ -2501,7 +2586,7 @@ const ED_LABEL = { radio_mode: 'radio', vullen: 'tilesFrom' };
 // Hint line under a field in the editor. Only for the fields where a new user
 // has nothing to go on - the media id above all: it is a plain text box and
 // nothing on screen says what belongs in it or where to find it.
-const ED_HINT = { uri: 'uriHint' };
+const ED_HINT = { uri: 'uriHint', scale: 'scaleHint', player_width: 'playerWidthHint' };
 
 class MusicAssistantTouchCardEditor extends HTMLElement {
   constructor() {
@@ -2663,6 +2748,12 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
           { value: 'columns', label: ed.layoutColumns },
           { value: 'stacked', label: ed.layoutStacked },
         ] } } },
+        { name: 'scale', selector: { select: { mode: 'dropdown', options: [
+          { value: 'auto', label: ed.scaleAuto },
+          ...[0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2].map((n) => ({
+            value: String(n), label: n === 1 ? ed.scaleOff : '×' + String(n).replace('.', ed.decimal || '.') })),
+        ] } } },
+        { name: 'player_width', selector: { number: { min: 15, max: 50, step: 1, mode: 'slider', unit_of_measurement: '%' } } },
         { name: 'fill', selector: { boolean: {} } },
         { name: 'arrows', selector: { boolean: {} } },
         { name: 'language', selector: { select: { mode: 'dropdown', options: [
@@ -2674,6 +2765,8 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         height: c.height == null ? 556 : c.height,
         fill_margin: c.fill_margin == null ? 8 : c.fill_margin,
         layout: c.layout || 'auto',
+        scale: c.scale == null || c.scale === 'auto' ? 'auto' : String(c.scale),
+        player_width: c.player_width == null ? 28 : c.player_width,
         fill: c.fill === true,
         arrows: c.arrows !== false,
         language: c.language || '',
@@ -2685,6 +2778,12 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         } else this._cfg.fill_margin = v.fill_margin;
         if (v.layout && v.layout !== 'auto') this._cfg.layout = v.layout;
         else delete this._cfg.layout;
+        if (v.scale && v.scale !== 'auto') this._cfg.scale = Number(v.scale);
+        else delete this._cfg.scale;
+        // 28% is the old fixed player at 1024 wide: leave it unset, so the
+        // card keeps its own column sizes until you actually move the slider.
+        if (v.player_width && v.player_width !== 28) this._cfg.player_width = v.player_width;
+        else delete this._cfg.player_width;
         if (v.fill) this._cfg.fill = true; else delete this._cfg.fill;
         this._cfg.arrows = !!v.arrows;
         if (v.language) this._cfg.language = v.language; else delete this._cfg.language;
