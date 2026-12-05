@@ -25,7 +25,7 @@
 //
 // https://github.com/mnrgrrt/touch-music-card - MIT licensed.
 
-const VERSIE = '2.8.0';
+const VERSIE = '2.8.1';
 
 const KLEIN = (u) => (u || '')
   .replace('ab67616d0000b273', 'ab67616d00004851')
@@ -665,6 +665,12 @@ ha-icon { pointer-events:none; }
           text-overflow:ellipsis; }
 .np .voort { position:relative; width:100%; padding:12px 2px 0; }
 .np .vbaan { height:3px; border-radius:999px; background:var(--ov2); }
+/* Seeking: the bar stays thin, but the finger gets a band of 32px around it.
+   While you drag, it gets a little thicker so you see you have it. */
+.np .vbaan.spoel { position:relative; cursor:pointer; touch-action:none; }
+.np .vbaan.spoel::before { content:''; position:absolute; left:-6px; right:-6px; top:-15px; bottom:-15px; }
+.np .vbaan.spoel.sleept, .np .vbaan.spoel.sleept .vfill { height:6px; margin-top:-1.5px; margin-bottom:-1.5px; }
+.np .vbaan.spoel.sleept .vfill { margin:0; background:var(--acc); }
 .np .vfill { height:3px; border-radius:999px; background:var(--zacht); width:0; }
 .np .vtijd { display:flex; justify-content:space-between; font-size:10.5px;
              color:var(--flauw); margin-top:5px; font-variant-numeric:tabular-nums; }
@@ -2341,7 +2347,24 @@ class MusicAssistantTouchCard extends HTMLElement {
     });
     this.shadowRoot.addEventListener('pointermove', (ev) => {
       if (this._sleep) { ev.preventDefault(); this._sleepNaar(ev); }
+      if (this._spoel) { ev.preventDefault(); this._spoelNaar(ev); }
     });
+    // Seek: tap or drag on the progress bar. Only sent when you let go, so a
+    // drag across the bar is one jump, not twenty.
+    this.shadowRoot.addEventListener('pointerdown', (ev) => {
+      const baan = ev.composedPath().find((n) => n.classList && n.classList.contains('spoel'));
+      if (!baan) return;
+      const s = this._st(this._actief());
+      const duur = parseInt(s && s.attributes.media_duration, 10) || 0;
+      if (!duur) return;
+      ev.preventDefault();
+      this._spoel = { baan, duur, pos: 0 };
+      baan.classList.add('sleept');
+      try { baan.setPointerCapture(ev.pointerId); } catch (e) { /* niet erg */ }
+      this._spoelNaar(ev);
+    });
+    this.shadowRoot.addEventListener('pointerup', () => this._spoelLos(true));
+    this.shadowRoot.addEventListener('pointercancel', () => this._spoelLos(false));
     this.shadowRoot.addEventListener('scroll', () => this._toonRail(), true);
     this.shadowRoot.addEventListener('input', (ev) => {
       if (ev.target && ev.target.id === 'qveld') this._q = ev.target.value;
@@ -2956,7 +2979,7 @@ class MusicAssistantTouchCard extends HTMLElement {
         ${elders}
       </div>
       ${duur ? `<div class="voort">
-        <div class="vbaan"><div class="vfill" id="vfill"></div></div>
+        <div class="vbaan${(a.supported_features & 2) ? ' spoel' : ''}" data-act="spoel"><div class="vfill" id="vfill"></div></div>
         <div class="vtijd"><span id="vnu">0:00</span><span>${mmss(duur)}</span></div>
       </div>` : `<div class="voort leeg">
         <div class="vbaan"></div><div class="vtijd"><span>0:00</span><span>0:00</span></div>
@@ -2975,10 +2998,40 @@ class MusicAssistantTouchCard extends HTMLElement {
 
   // Afspeelpositie. Home Assistant stuurt alleen af en toe een nieuwe stand,
   // dus tellen we er tussendoor zelf bij op.
+  _spoelNaar(ev) {
+    const sp = this._spoel;
+    if (!sp) return;
+    const r = sp.baan.getBoundingClientRect();
+    const f = Math.max(0, Math.min(1, (ev.clientX - r.left) / (r.width || 1)));
+    sp.pos = Math.round(f * sp.duur);
+    this._toonPositie(sp.pos, sp.duur);
+  }
+
+  _spoelLos(sturen) {
+    const sp = this._spoel;
+    if (!sp) return;
+    this._spoel = null;
+    sp.baan.classList.remove('sleept');
+    if (!sturen) { this._toonVoortgang(); return; }
+    // Show the new place straight away and hold it for a few seconds, until
+    // the speaker reports its own new position.
+    this._spoelVast = { pos: sp.pos, sinds: Date.now() };
+    this._toonPositie(sp.pos, sp.duur);
+    this._bedien('media_seek', { seek_position: sp.pos });
+  }
+
+  _toonPositie(pos, duur) {
+    const sr = this.shadowRoot;
+    const fill = sr && sr.getElementById('vfill');
+    if (fill) fill.style.width = (pos / duur * 100) + '%';
+    const nu = sr && sr.getElementById('vnu');
+    if (nu) nu.textContent = mmss(Math.round(pos)) || '0:00';
+  }
+
   _toonVoortgang() {
     const sr = this.shadowRoot;
     const fill = sr && sr.getElementById('vfill');
-    if (!fill) return;
+    if (!fill || this._spoel) return;
     const s = this._st(this._actief());
     const a = (s && s.attributes) || {};
     const duur = parseInt(a.media_duration, 10) || 0;
@@ -2987,10 +3040,16 @@ class MusicAssistantTouchCard extends HTMLElement {
     if (s && s.state === 'playing' && a.media_position_updated_at) {
       pos += (Date.now() - new Date(a.media_position_updated_at).getTime()) / 1000;
     }
+    // Just sought: keep showing that place until the speaker reports a
+    // position from after the jump, or at most four seconds.
+    const vast = this._spoelVast;
+    if (vast) {
+      const bijgewerkt = a.media_position_updated_at ? new Date(a.media_position_updated_at).getTime() : 0;
+      if (bijgewerkt > vast.sinds || Date.now() - vast.sinds > 4000) this._spoelVast = null;
+      else pos = vast.pos + (s && s.state === 'playing' ? (Date.now() - vast.sinds) / 1000 : 0);
+    }
     pos = Math.max(0, Math.min(duur, pos));
-    fill.style.width = (pos / duur * 100) + '%';
-    const nu = sr.getElementById('vnu');
-    if (nu) nu.textContent = mmss(Math.round(pos)) || '0:00';
+    this._toonPositie(pos, duur);
   }
 
   disconnectedCallback() {
