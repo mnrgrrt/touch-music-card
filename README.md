@@ -152,6 +152,20 @@ categories:
       limit: 30
 ```
 
+## Which settings for which screen
+
+Most screens need little or nothing. The card picks its layout and size from the space it gets. Only change something if it does not look right.
+
+| Screen | What to set |
+| --- | --- |
+| Nest Hub, cast dashboard | Nothing. |
+| Tablet in landscape, card fills the screen | `fill: true`. The card grows by itself on a wide screen. Still too small or too big? Set `scale`, for example `1.3`. |
+| Tablet upright on the wall | `fill: true`. The player moves to the top by itself. |
+| Phone | `keyboard: false`, so search uses the phone's own keyboard. `fill: true` if it is the only card on the page. The layout stacks by itself. |
+| A card among others on a PC dashboard | `keyboard: false`. Change `height` if the card is too high or too low. |
+
+Want a wider or narrower player next to the tiles? Use `player_width`. Want the old size everywhere? Use `scale: 1`.
+
 ## Categories: by hand or filled for you
 
 Each category answers one question in the editor: **do you write the list, or does Music Assistant?**
