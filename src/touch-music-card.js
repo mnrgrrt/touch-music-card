@@ -528,6 +528,19 @@ ha-icon { pointer-events:none; }
   .wrap.staand .rail::before { width:clamp(5px, .75cqw, 6px); margin-left:calc(clamp(5px, .75cqw, 6px) / -2); }
   .wrap.staand .duim { width:clamp(10px, 1.5cqw, 12px); margin-left:calc(clamp(10px, 1.5cqw, 12px) / -2); }
 }
+/* Cover and info as one fixed block in the middle: a slightly bigger cover
+   and a text box of a fixed width. The block never depends on the length of
+   the title, so the cover stays put, and it stands centred above the buttons
+   instead of hanging to the left when a station only sends a short name. */
+@container (min-width: 401px) {
+  .wrap.staand .np { --cv2:calc(var(--cv) * 1.15); --txb:calc(var(--cv2) * 1.25);
+                     grid-template-columns:minmax(0,1fr) var(--cv2) var(--txb) minmax(0,1fr);
+                     column-gap:0; }
+  .wrap.staand .np .art, .wrap.staand .np .leegart { grid-column:2; width:var(--cv2); height:var(--cv2); }
+  .wrap.staand .np .glow { grid-column:2; left:calc(var(--cv2) / 2); width:calc(var(--cv2) + 10px);
+                           height:calc(var(--cv2) + 10px); }
+  .wrap.staand .np .tx { grid-column:3; padding-left:clamp(14px, 3cqw, 38px); }
+}
 @container (max-width: 700px) {
   .wrap.staand .volrow { grid-template-columns:36px minmax(0,1fr) 36px auto; }
   .wrap.staand .volrow .vollbl { position:static; transform:none; margin-left:0; }
@@ -547,11 +560,11 @@ ha-icon { pointer-events:none; }
   /* Cover and title sit in the middle as one block. The outer columns take
      what is left, so a long title still runs to the edge. */
   .np { flex:0 0 auto; display:grid;
-        grid-template-columns:minmax(0,1fr) 84px minmax(0,max-content) minmax(0,1fr);
+        grid-template-columns:minmax(0,1fr) 96px minmax(0,190px) minmax(0,1fr);
         column-gap:0; align-items:center; text-align:left; padding:4px 0 0; }
-  .np .art, .np .leegart { grid-column:2; grid-row:1; width:84px; height:84px; border-radius:10px; }
+  .np .art, .np .leegart { grid-column:2; grid-row:1; width:96px; height:96px; border-radius:10px; }
   .np .leegart ha-icon { --mdc-icon-size:34px; }
-  .np .glow { grid-column:2; grid-row:1; left:42px; top:-4px; width:92px; height:92px; }
+  .np .glow { grid-column:2; grid-row:1; left:48px; top:-4px; width:104px; height:104px; }
   .np .tx { grid-column:3; grid-row:1; padding-top:0; padding-left:14px; min-width:0; }
   .np .t { font-size:15.5px; }
   .np .a { font-size:12.5px; margin-top:3px; }
