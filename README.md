@@ -12,6 +12,7 @@ It started on a second-hand Nest Hub, and that is still where it stands out. A N
 - **Fits any screen.** Two columns on a landscape screen. Player on top when the screen stands upright. A compact player with three covers per row on a phone. On a large wall tablet everything grows along.
 - **Music follows you.** Your speakers are zones. Switch while something plays and the queue moves to the other speaker.
 - **Tiles for what you play.** Your playlists, radio stations and mixes as covers. Write the list yourself, or let Music Assistant fill it: recently played, favourites, a random dozen albums.
+- **Seek with your finger.** Tap or drag on the progress bar to jump to another point in the song, on speakers that support it.
 - **Search that goes deeper.** Tracks, albums, artists and playlists. An album opens its tracks, an artist opens a page of their own.
 - **An artist page.** Top tracks, the latest album, every track, the full discography, playlists and artist radio. Install [mass_queue](https://github.com/droans/mass_queue) as well to get every album. See [The artist page](#the-artist-page).
 - **Any music source.** It talks to Music Assistant, so Spotify, local files, Plex, Jellyfin, Tidal, Qobuz, YouTube Music, radio and the rest all work.
@@ -23,7 +24,15 @@ It has a sibling for cameras: [Touch camera card](https://github.com/mnrgrrt/tou
 
 Cast a dashboard to the Hub and the card fills the screen at 1024×600. Speakers along the top, what is playing on the left, everything you might want to start on the right. Search opens a keyboard on the screen itself, because the Hub has none.
 
-![Searching with the on-screen keyboard](images/music-card-search-light.png)
+![The card on a Nest Hub](images/music-card-nesthub.png)
+
+Search opens the keyboard on the screen. Tap *Search* and the results come in as covers: tracks, albums, artists and playlists.
+
+<img src="images/music-card-keyboard.png" alt="The on-screen keyboard" width="49%"> <img src="images/music-card-search-light.png" alt="Search results" width="49%">
+
+The right side shows whatever you put in your categories. Radio stations from Music Assistant, your most played artists, or your own playlists and mixes:
+
+<img src="images/music-card-stations.png" alt="Radio stations" width="49%"> <img src="images/music-card-artists.png" alt="Artists, filled by Music Assistant" width="49%">
 
 The same card in a dark theme:
 
@@ -74,11 +83,13 @@ One Spotify-shaped detail is worth naming, because you will find it in the sourc
 
 **A form for everything.** Speakers, categories, tiles, navigation buttons: all of it from the dashboard editor, no YAML needed. The layout and the language are under *Display*, hiding the volume under *Playing*, the keyboard layout under *Search*. The editor itself follows the card's language. The code editor keeps working and stays authoritative for keys the form does not know about.
 
-![The settings in the dashboard editor](images/music-card-settings-light.png)
+<img src="images/music-card-settings-light.png" alt="The settings in the dashboard editor" width="49%"> <img src="images/music-card-settings-display.png" alt="The Display settings: height, layout, size and the width of the player" width="49%">
 
 ## The artist page
 
 Tap an artist, on a tile or in the search results, and the card opens a page for that artist. Tapping the artist name under what is playing does the same.
+
+<img src="images/music-card-artist.png" alt="An artist page: the latest album and the top tracks" width="49%"> <img src="images/music-card-artist-albums.png" alt="An artist page: every album" width="49%">
 
 - **Overview.** The latest album and the top tracks.
 - **Tracks.** Your own tracks of this artist first, then the rest. *Load all tracks* goes through every album and makes one list, A to Z, with each song once. A remaster or deluxe version counts as the same song; a live or acoustic version stays as its own line. The list grows while it loads.
