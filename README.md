@@ -166,6 +166,90 @@ Most screens need little or nothing. The card picks its layout and size from the
 
 Want a wider or narrower player next to the tiles? Use `player_width`. Want the old size everywhere? Use `scale: 1`.
 
+### Examples
+
+Only the lines that matter are shown. The editor fills in `config_entry_id` for you.
+
+**Nest Hub.** Nothing to change: this is what a new card looks like.
+
+```yaml
+type: custom:touch-music-card
+config_entry_id: 01J...
+```
+
+**Tablet in landscape, full screen.** Fill the screen and let the card grow. Optionally a bit bigger still, and a wider player:
+
+```yaml
+type: custom:touch-music-card
+config_entry_id: 01J...
+fill: true
+scale: 1.3          # optional, leave out for automatic
+player_width: 35    # optional, leave out for the normal width
+```
+
+**Tablet upright on the wall.** The player moves to the top by itself:
+
+```yaml
+type: custom:touch-music-card
+config_entry_id: 01J...
+fill: true
+```
+
+**Phone.** The phone's own keyboard, and the whole screen for the card:
+
+```yaml
+type: custom:touch-music-card
+config_entry_id: 01J...
+keyboard: false
+fill: true
+```
+
+**PC dashboard, between other cards.** A normal keyboard and a lower card:
+
+```yaml
+type: custom:touch-music-card
+config_entry_id: 01J...
+keyboard: false
+height: 480
+```
+
+**A complete card.** Two speakers and a group, your own playlists and radio stations, and a category that Music Assistant fills by itself:
+
+```yaml
+type: custom:touch-music-card
+config_entry_id: 01J...
+fill: true
+zones:
+  - name: Kitchen
+    entity: media_player.kitchen
+    icon: speaker
+  - name: Living room
+    entity: media_player.living_room
+    icon: soundbar
+  - name: Both
+    entity: media_player.downstairs
+    icon: groep
+categories:
+  - name: Mine
+    tiles:
+      - name: Liked songs
+        uri: library://playlist/51
+        icon: hart
+      - name: Road trip
+        uri: library://playlist/12
+  - name: Radio
+    tiles:
+      - name: My station
+        uri: library://radio/3
+  - name: Recently played
+    source:
+      media_type: playlist
+      order_by: last_played_desc
+      limit: 12
+```
+
+The `uri` values are examples. See [Finding media ids](#finding-media-ids) for your own.
+
 ## Categories: by hand or filled for you
 
 Each category answers one question in the editor: **do you write the list, or does Music Assistant?**
