@@ -607,6 +607,15 @@ ha-icon { pointer-events:none; }
    gets the room: a card zoomed 1.5x on a 1536 wide tablet lays out like a
    1024 wide Nest Hub and is then drawn 1.5 times as big. */
 .schaal { display:block; }
+/* Two columns: cover, title, progress, buttons and volume are one block with
+   fixed gaps, centred in the room below the speaker buttons. Before, the
+   player stretched over all the height: the cover stuck to the speakers, the
+   volume was pushed to the very bottom and the gaps in between grew. */
+@container (min-width: 401px) {
+  .wrap:not(.staand) .np { flex:0 0 auto; margin-top:auto; padding:18px 0 0; }
+  .wrap:not(.staand) .volrow { margin-bottom:auto; }
+  .wrap:not(.staand) #melding:empty { min-height:0; padding:0; }
+}
 /* Empty "playing on" line and progress bar: gone in the stacked and phone
    layouts, which have their own rules for a radio stream; in two columns they
    keep their room, invisible, so the cover does not jump. */
