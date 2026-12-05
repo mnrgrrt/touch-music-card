@@ -25,7 +25,7 @@
 //
 // https://github.com/mnrgrrt/touch-music-card - MIT licensed.
 
-const VERSIE = '2.8.0';
+const VERSIE = '2.8.1';
 
 const KLEIN = (u) => (u || '')
   .replace('ab67616d0000b273', 'ab67616d00004851')
@@ -665,6 +665,12 @@ ha-icon { pointer-events:none; }
           text-overflow:ellipsis; }
 .np .voort { position:relative; width:100%; padding:12px 2px 0; }
 .np .vbaan { height:3px; border-radius:999px; background:var(--ov2); }
+/* Seeking: the bar stays thin, but the finger gets a band of 32px around it.
+   While you drag, it gets a little thicker so you see you have it. */
+.np .vbaan.spoel { position:relative; cursor:pointer; touch-action:none; }
+.np .vbaan.spoel::before { content:''; position:absolute; left:-6px; right:-6px; top:-15px; bottom:-15px; }
+.np .vbaan.spoel.sleept, .np .vbaan.spoel.sleept .vfill { height:6px; margin-top:-1.5px; margin-bottom:-1.5px; }
+.np .vbaan.spoel.sleept .vfill { margin:0; background:var(--acc); }
 .np .vfill { height:3px; border-radius:999px; background:var(--zacht); width:0; }
 .np .vtijd { display:flex; justify-content:space-between; font-size:10.5px;
              color:var(--flauw); margin-top:5px; font-variant-numeric:tabular-nums; }
@@ -949,6 +955,28 @@ ha-icon { pointer-events:none; }
   .wrap.staand .rail::before { width:clamp(5px, .75cqw, 6px); margin-left:calc(clamp(5px, .75cqw, 6px) / -2); }
   .wrap.staand .duim { width:clamp(10px, 1.5cqw, 12px); margin-left:calc(clamp(10px, 1.5cqw, 12px) / -2); }
 }
+/* Cover and info as one fixed block in the middle: a slightly bigger cover
+   and a text box of a fixed width. The block never depends on the length of
+   the title, so the cover stays put, and it stands centred above the buttons
+   instead of hanging to the left when a station only sends a short name. */
+@container (min-width: 401px) {
+  .wrap.staand .np { --cv2:calc(var(--cv) * 1.15); --txb:calc(var(--cv2) * 1.25);
+                     grid-template-columns:minmax(0,1fr) var(--cv2) var(--txb) minmax(0,1fr);
+                     column-gap:0; }
+  .wrap.staand .np .art, .wrap.staand .np .leegart { grid-column:2; width:var(--cv2); height:var(--cv2); }
+  .wrap.staand .np .glow { grid-column:2; left:calc(var(--cv2) / 2); width:calc(var(--cv2) + 10px);
+                           height:calc(var(--cv2) + 10px); }
+  .wrap.staand .np .tx { grid-column:3; padding-left:clamp(14px, 3cqw, 38px); }
+  /* A radio stream has no progress: keep its room, invisible, so the buttons
+     below do not jump up and down when you switch. */
+  .wrap.staand .np .voort.stil { visibility:hidden; }
+  /* Room between the speakers and the cover, the same as between the volume
+     and the tiles, instead of the cover sticking to the speaker buttons. */
+  .wrap.staand .np { padding-top:clamp(18px, 3cqw, 30px); }
+}
+/* Upright, an empty message line takes no room: otherwise it added a gap
+   below the volume that was bigger than the one above the cover. */
+.wrap.staand #melding:empty { min-height:0; padding:0; }
 @container (max-width: 700px) {
   .wrap.staand .volrow { grid-template-columns:36px minmax(0,1fr) 36px auto; }
   .wrap.staand .volrow .vollbl { position:static; transform:none; margin-left:0; }
@@ -968,11 +996,11 @@ ha-icon { pointer-events:none; }
   /* Cover and title sit in the middle as one block. The outer columns take
      what is left, so a long title still runs to the edge. */
   .np { flex:0 0 auto; display:grid;
-        grid-template-columns:minmax(0,1fr) 84px minmax(0,max-content) minmax(0,1fr);
-        column-gap:0; align-items:center; text-align:left; padding:4px 0 0; }
-  .np .art, .np .leegart { grid-column:2; grid-row:1; width:84px; height:84px; border-radius:10px; }
+        grid-template-columns:minmax(0,1fr) 96px minmax(0,190px) minmax(0,1fr);
+        column-gap:0; align-items:center; text-align:left; padding:18px 0 0; }
+  .np .art, .np .leegart { grid-column:2; grid-row:1; width:96px; height:96px; border-radius:10px; }
   .np .leegart ha-icon { --mdc-icon-size:34px; }
-  .np .glow { grid-column:2; grid-row:1; left:42px; top:-4px; width:92px; height:92px; }
+  .np .glow { grid-column:2; grid-row:1; left:48px; top:-4px; width:104px; height:104px; }
   .np .tx { grid-column:3; grid-row:1; padding-top:0; padding-left:14px; min-width:0; }
   .np .t { font-size:15.5px; }
   .np .a { font-size:12.5px; margin-top:3px; }
@@ -1006,12 +1034,21 @@ ha-icon { pointer-events:none; }
    gets the room: a card zoomed 1.5x on a 1536 wide tablet lays out like a
    1024 wide Nest Hub and is then drawn 1.5 times as big. */
 .schaal { display:block; }
+/* Two columns: cover, title, progress, buttons and volume are one block with
+   fixed gaps, centred in the room below the speaker buttons. Before, the
+   player stretched over all the height: the cover stuck to the speakers, the
+   volume was pushed to the very bottom and the gaps in between grew. */
+@container (min-width: 401px) {
+  .wrap:not(.staand) .np { flex:0 0 auto; margin-top:auto; padding:18px 0 0; }
+  .wrap:not(.staand) .volrow { margin-bottom:auto; }
+  .wrap:not(.staand) #melding:empty { min-height:0; padding:0; }
+}
 /* Empty "playing on" line and progress bar: gone in the stacked and phone
    layouts, which have their own rules for a radio stream; in two columns they
    keep their room, invisible, so the cover does not jump. */
-.np .op.leeg, .np .voort.leeg { display:none; }
+.np .op.stil, .np .voort.stil { display:none; }
 @container (min-width: 401px) {
-  .wrap:not(.staand) .np .op.leeg, .wrap:not(.staand) .np .voort.leeg { display:block; visibility:hidden; }
+  .wrap:not(.staand) .np .op.stil, .wrap:not(.staand) .np .voort.stil { display:block; visibility:hidden; }
 }
 /* Two columns: the glow travels with the cover. It used to hang at the top of
    the column, which only looked right while the column was about as high as a
@@ -1041,6 +1078,16 @@ ha-icon { pointer-events:none; }
     width:min(70%, 200px); height:auto; aspect-ratio:1; }
   .wrap.pw:not(.staand) .np .glow { width:min(70%, 200px); height:auto; aspect-ratio:1;
                                     margin:0 0 calc(-1 * min(70%, 200px)); }
+}
+/* A tall card (an iPad, a big screen) has height to spare in the player
+   column. Without this the block stays Nest Hub size and the rest is empty
+   space above and below it. The card measures the spare room itself
+   (_pasHoes) and gives most of it to the cover, with a maximum. */
+@container (min-width: 401px) {
+  .wrap.groei:not(.staand) .np .art, .wrap.groei:not(.staand) .np .leegart {
+    width:var(--cvt); height:var(--cvt); aspect-ratio:auto; }
+  .wrap.groei:not(.staand) .np .glow { width:calc(var(--cvt) + 12px); height:calc(var(--cvt) + 12px);
+    aspect-ratio:auto; margin:-6px 0 calc(-6px - var(--cvt)); }
 }
 /* Artiestpagina */
   .kop .rond { flex:0 0 auto; width:30px; height:30px; border-radius:50%; background:var(--ov1,rgba(255,255,255,.08));
@@ -2301,7 +2348,7 @@ class MusicAssistantTouchCard extends HTMLElement {
     this._tekenRechts();
     clearInterval(this._tikTimer);
     this._tikTimer = setInterval(() => {
-      this._toonVoortgang(); this._pasTegels(); this._toonRail();
+      this._toonVoortgang(); this._pasTegels(); this._toonRail(); this._pasHoes();
     }, 1000);
     if (vul) {
       // Measure when the page has settled, not every second: scrolling moves the
@@ -2319,6 +2366,13 @@ class MusicAssistantTouchCard extends HTMLElement {
         if (Math.round(this.clientWidth) !== this._schaalW) { this._pasSchaal(); this._vulHoogte(); }
       });
       this._maatKijker.observe(this);
+    }
+    // Height changes too (fill, a rotated tablet): then the cover may grow.
+    const wrapEl = this.shadowRoot.querySelector('.wrap');
+    if (this._hoesKijker) this._hoesKijker.disconnect();
+    if (wrapEl && window.ResizeObserver) {
+      this._hoesKijker = new ResizeObserver(() => { this._hoesSleutel = null; this._pasHoes(); });
+      this._hoesKijker.observe(wrapEl);
     }
     this.shadowRoot.addEventListener('click', (ev) => this._klik(ev));
     this.shadowRoot.addEventListener('pointerdown', (ev) => {
@@ -2341,7 +2395,24 @@ class MusicAssistantTouchCard extends HTMLElement {
     });
     this.shadowRoot.addEventListener('pointermove', (ev) => {
       if (this._sleep) { ev.preventDefault(); this._sleepNaar(ev); }
+      if (this._spoel) { ev.preventDefault(); this._spoelNaar(ev); }
     });
+    // Seek: tap or drag on the progress bar. Only sent when you let go, so a
+    // drag across the bar is one jump, not twenty.
+    this.shadowRoot.addEventListener('pointerdown', (ev) => {
+      const baan = ev.composedPath().find((n) => n.classList && n.classList.contains('spoel'));
+      if (!baan) return;
+      const s = this._st(this._actief());
+      const duur = parseInt(s && s.attributes.media_duration, 10) || 0;
+      if (!duur) return;
+      ev.preventDefault();
+      this._spoel = { baan, duur, pos: 0 };
+      baan.classList.add('sleept');
+      try { baan.setPointerCapture(ev.pointerId); } catch (e) { /* niet erg */ }
+      this._spoelNaar(ev);
+    });
+    this.shadowRoot.addEventListener('pointerup', () => this._spoelLos(true));
+    this.shadowRoot.addEventListener('pointercancel', () => this._spoelLos(false));
     this.shadowRoot.addEventListener('scroll', () => this._toonRail(), true);
     this.shadowRoot.addEventListener('input', (ev) => {
       if (ev.target && ev.target.id === 'qveld') this._q = ev.target.value;
@@ -2515,6 +2586,38 @@ class MusicAssistantTouchCard extends HTMLElement {
     this._tegelSleutel = null;
     this._vulH = null;
     this._vulHoogte();
+  }
+
+  // Two columns on a tall card: give the spare height to the cover. Measured
+  // without the growth first, so the result never feeds on itself. Above and
+  // below the block stays about what a Nest Hub has (40px each side).
+  _pasHoes() {
+    const sr = this.shadowRoot;
+    const wrap = sr && sr.querySelector('.wrap');
+    if (!wrap || !this.isConnected) return;
+    const sleutel = wrap.clientWidth + 'x' + wrap.clientHeight + (wrap.classList.contains('staand') ? 's' : '');
+    if (sleutel === this._hoesSleutel) return;
+    const np = sr.getElementById('np');
+    const art = np && np.querySelector('.art, .leegart');
+    const zones = sr.getElementById('zones');
+    const vol = sr.querySelector('.volrow');
+    const col = sr.querySelector('.col.left');
+    if (!art || !zones || !vol || !col) return;
+    this._hoesSleutel = sleutel;
+    wrap.classList.remove('groei');
+    if (wrap.classList.contains('staand') || wrap.clientWidth <= 400) return;
+    const k = art.getBoundingClientRect().width / (art.offsetWidth || 1) || 1;
+    const rc = col.getBoundingClientRect();
+    const onderZones = zones.getBoundingClientRect().bottom;
+    const zichtbaar = vol.offsetParent !== null && getComputedStyle(vol).display !== 'none';
+    const onderBlok = zichtbaar ? vol.getBoundingClientRect().bottom : np.getBoundingClientRect().bottom;
+    const ruimte = ((np.getBoundingClientRect().top - onderZones) + (rc.bottom - onderBlok)) / k;
+    const basis = art.offsetWidth;
+    const max = Math.min(np.clientWidth * 0.86, 320);
+    const groei = Math.min(ruimte - 80, max - basis);
+    if (groei < 12) return;
+    wrap.style.setProperty('--cvt', Math.round(basis + groei) + 'px');
+    wrap.classList.add('groei');
   }
 
   _vulHoogte() {
@@ -2943,7 +3046,7 @@ class MusicAssistantTouchCard extends HTMLElement {
     // so the cover stays where it is when you switch from a track to a radio
     // station that has no artist or no progress.
     const elders = (ent && ent !== eigen && s && SPEELT.includes(s.state))
-      ? `<div class="op">${t.playingOn} ${esc(a.friendly_name || ent)}</div>` : '<div class="op leeg">&nbsp;</div>';
+      ? `<div class="op">${t.playingOn} ${esc(a.friendly_name || ent)}</div>` : '<div class="op stil">&nbsp;</div>';
     const duur = parseInt(a.media_duration, 10) || 0;
     np.innerHTML = `
       ${pic && !nietMA ? `<div class="glow" style="background-image:url('${esc(pic)}')"></div>` : ''}
@@ -2956,9 +3059,9 @@ class MusicAssistantTouchCard extends HTMLElement {
         ${elders}
       </div>
       ${duur ? `<div class="voort">
-        <div class="vbaan"><div class="vfill" id="vfill"></div></div>
+        <div class="vbaan${(a.supported_features & 2) ? ' spoel' : ''}" data-act="spoel"><div class="vfill" id="vfill"></div></div>
         <div class="vtijd"><span id="vnu">0:00</span><span>${mmss(duur)}</span></div>
-      </div>` : `<div class="voort leeg">
+      </div>` : `<div class="voort stil">
         <div class="vbaan"></div><div class="vtijd"><span>0:00</span><span>0:00</span></div>
       </div>`}
       <div class="ctr">
@@ -2975,10 +3078,40 @@ class MusicAssistantTouchCard extends HTMLElement {
 
   // Afspeelpositie. Home Assistant stuurt alleen af en toe een nieuwe stand,
   // dus tellen we er tussendoor zelf bij op.
+  _spoelNaar(ev) {
+    const sp = this._spoel;
+    if (!sp) return;
+    const r = sp.baan.getBoundingClientRect();
+    const f = Math.max(0, Math.min(1, (ev.clientX - r.left) / (r.width || 1)));
+    sp.pos = Math.round(f * sp.duur);
+    this._toonPositie(sp.pos, sp.duur);
+  }
+
+  _spoelLos(sturen) {
+    const sp = this._spoel;
+    if (!sp) return;
+    this._spoel = null;
+    sp.baan.classList.remove('sleept');
+    if (!sturen) { this._toonVoortgang(); return; }
+    // Show the new place straight away and hold it for a few seconds, until
+    // the speaker reports its own new position.
+    this._spoelVast = { pos: sp.pos, sinds: Date.now() };
+    this._toonPositie(sp.pos, sp.duur);
+    this._bedien('media_seek', { seek_position: sp.pos });
+  }
+
+  _toonPositie(pos, duur) {
+    const sr = this.shadowRoot;
+    const fill = sr && sr.getElementById('vfill');
+    if (fill) fill.style.width = (pos / duur * 100) + '%';
+    const nu = sr && sr.getElementById('vnu');
+    if (nu) nu.textContent = mmss(Math.round(pos)) || '0:00';
+  }
+
   _toonVoortgang() {
     const sr = this.shadowRoot;
     const fill = sr && sr.getElementById('vfill');
-    if (!fill) return;
+    if (!fill || this._spoel) return;
     const s = this._st(this._actief());
     const a = (s && s.attributes) || {};
     const duur = parseInt(a.media_duration, 10) || 0;
@@ -2987,10 +3120,16 @@ class MusicAssistantTouchCard extends HTMLElement {
     if (s && s.state === 'playing' && a.media_position_updated_at) {
       pos += (Date.now() - new Date(a.media_position_updated_at).getTime()) / 1000;
     }
+    // Just sought: keep showing that place until the speaker reports a
+    // position from after the jump, or at most four seconds.
+    const vast = this._spoelVast;
+    if (vast) {
+      const bijgewerkt = a.media_position_updated_at ? new Date(a.media_position_updated_at).getTime() : 0;
+      if (bijgewerkt > vast.sinds || Date.now() - vast.sinds > 4000) this._spoelVast = null;
+      else pos = vast.pos + (s && s.state === 'playing' ? (Date.now() - vast.sinds) / 1000 : 0);
+    }
     pos = Math.max(0, Math.min(duur, pos));
-    fill.style.width = (pos / duur * 100) + '%';
-    const nu = sr.getElementById('vnu');
-    if (nu) nu.textContent = mmss(Math.round(pos)) || '0:00';
+    this._toonPositie(pos, duur);
   }
 
   disconnectedCallback() {
