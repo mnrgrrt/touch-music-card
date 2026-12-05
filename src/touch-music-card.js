@@ -579,6 +579,13 @@ ha-icon { pointer-events:none; }
    gets the room: a card zoomed 1.5x on a 1536 wide tablet lays out like a
    1024 wide Nest Hub and is then drawn 1.5 times as big. */
 .schaal { display:block; }
+/* Empty "playing on" line and progress bar: gone in the stacked and phone
+   layouts, which have their own rules for a radio stream; in two columns they
+   keep their room, invisible, so the cover does not jump. */
+.np .op.leeg, .np .voort.leeg { display:none; }
+@container (min-width: 401px) {
+  .wrap:not(.staand) .np .op.leeg, .wrap:not(.staand) .np .voort.leeg { display:block; visibility:hidden; }
+}
 /* Two columns: the glow travels with the cover. It used to hang at the top of
    the column, which only looked right while the column was about as high as a
    Nest Hub; on a tall card the cover sits lower and the glow stayed behind.
@@ -2504,8 +2511,12 @@ class MusicAssistantTouchCard extends HTMLElement {
     if (sig === this._npSig) { this._toonVoortgang(); return; }
     this._npSig = sig;
     // Speelt het ergens anders dan op de gekozen zone? Laat zien waar.
+    // Always draw the "playing on" line, the artist line and the progress bar,
+    // empty when there is nothing to show. In two columns they keep their room,
+    // so the cover stays where it is when you switch from a track to a radio
+    // station that has no artist or no progress.
     const elders = (ent && ent !== eigen && s && SPEELT.includes(s.state))
-      ? `<div class="op">${t.playingOn} ${esc(a.friendly_name || ent)}</div>` : '';
+      ? `<div class="op">${t.playingOn} ${esc(a.friendly_name || ent)}</div>` : '<div class="op leeg">&nbsp;</div>';
     const duur = parseInt(a.media_duration, 10) || 0;
     np.innerHTML = `
       ${pic && !nietMA ? `<div class="glow" style="background-image:url('${esc(pic)}')"></div>` : ''}
@@ -2513,14 +2524,16 @@ class MusicAssistantTouchCard extends HTMLElement {
             : `<div class="leegart">${svg('muziek')}</div>`}
       <div class="tx">
         <div class="t">${esc(titel)}</div>
-        <div class="a">${nietMA ? esc(artiest) : [a.media_artist, a.media_album_name].filter(Boolean)
-          .map((x, i) => (i ? '<span class="sep"> · </span>' : '') + `<span class="d${i}">${esc(x)}</span>`).join('')}</div>
+        <div class="a">${(nietMA ? esc(artiest) : [a.media_artist, a.media_album_name].filter(Boolean)
+          .map((x, i) => (i ? '<span class="sep"> · </span>' : '') + `<span class="d${i}">${esc(x)}</span>`).join('')) || '&nbsp;'}</div>
         ${elders}
       </div>
       ${duur ? `<div class="voort">
         <div class="vbaan"><div class="vfill" id="vfill"></div></div>
         <div class="vtijd"><span id="vnu">0:00</span><span>${mmss(duur)}</span></div>
-      </div>` : ''}
+      </div>` : `<div class="voort leeg">
+        <div class="vbaan"></div><div class="vtijd"><span>0:00</span><span>0:00</span></div>
+      </div>`}
       <div class="ctr">
         <button class="shuf${a.shuffle ? ' on' : ''}" data-act="shuffle"
                 title="${t.shuffle}">${svg('shuffle')}</button>
