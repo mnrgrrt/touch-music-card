@@ -2741,7 +2741,9 @@ class MusicAssistantTouchCard extends HTMLElement {
       if (rij.scrollWidth <= rij.clientWidth + 1) return;
       const on = rij.querySelector('button.on:not(.zoektab)');
       if (!on) return;
-      const x = on.getBoundingClientRect().left - rij.getBoundingClientRect().left + rij.scrollLeft;
+      const r = rij.getBoundingClientRect();
+      const k = (r.width / (rij.offsetWidth || 1)) || 1; // zoom of the scale setting
+      const x = (on.getBoundingClientRect().left - r.left) / k + rij.scrollLeft;
       rij.scrollLeft = Math.max(0, x - (rij.clientWidth - on.offsetWidth) / 2);
     });
   }
