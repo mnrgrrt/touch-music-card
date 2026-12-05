@@ -1032,6 +1032,8 @@ ha-icon { pointer-events:none; }
   .wrap.pw:not(.staand) { grid-template-columns:var(--pw) 1px minmax(0,1fr); }
   .wrap.pw:not(.staand) .np .art, .wrap.pw:not(.staand) .np .leegart {
     width:min(70%, 200px); height:auto; aspect-ratio:1; }
+  .wrap.pw:not(.staand) .np .glow { width:min(70%, 200px); height:auto; aspect-ratio:1;
+                                    margin:0 0 calc(-1 * min(70%, 200px)); }
 }
 /* Artiestpagina */
   .kop .rond { flex:0 0 auto; width:30px; height:30px; border-radius:50%; background:var(--ov1,rgba(255,255,255,.08));
