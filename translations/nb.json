@@ -129,6 +129,13 @@
     "layoutStacked": "Alltid avspiller øverst",
     "show_volume": "Vis volumkontroll",
     "massQueueTip": "Anbefalt: installer HACS-integrasjonen mass_queue. Da viser artistsiden hele diskografien, også på en Nest Hub. Uten den får du bare albumene et søk finner.",
-    "massQueueFound": "mass_queue funnet. Artistsiden viser hele diskografien."
+    "massQueueFound": "mass_queue funnet. Artistsiden viser hele diskografien.",
+    "scale": "Størrelse",
+    "scaleAuto": "Automatisk: to kolonner vokser på en bred skjerm",
+    "scaleOff": "Normal (×1, som på en Nest Hub)",
+    "decimal": ",",
+    "scaleHint": "Gjør alt i kortet større eller mindre. Automatisk lar en Nest Hub være som den er og vokser på et bredt nettbrett.",
+    "player_width": "Bredde på spilleren",
+    "playerWidthHint": "Andel av kortet til spilleren, i to kolonner. 28 % er vanlig bredde."
   }
 }

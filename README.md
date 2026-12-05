@@ -34,6 +34,7 @@ The same card in a dark theme:
 When the screen stands upright, the card puts the player on top: cover, title and buttons, with your tiles below. It does this by itself (`layout: auto`); set `layout: stacked` or `layout: columns` to choose.
 
 - **Wall tablet.** The card scales with its width. On a large tablet the cover, buttons and covers get bigger, so you get fewer but larger covers per row. It stops growing at 1.6 times the normal size, from a card width of 1280 pixels.
+- **Tablet in landscape.** The two columns grow too. Up to 1024 pixels wide the card looks exactly as on a Nest Hub; wider than that, everything grows with the width, to at most 1.6 times. Too big or too small for your screen? Set `scale` yourself. Want a wider or narrower player next to the tiles? Set `player_width`.
 - **Phone.** The player becomes a compact block: a small cover with the title beside it, the buttons and volume below. The tiles go three in a row, so most of the screen is left for your music.
 - **Fill the screen.** With `fill: true` the card ends exactly at the bottom of the screen and the tiles scroll inside it. Handy for a kiosk.
 - With one speaker the speaker switcher is left out. `show_volume: false` hides the volume when that lives on an amplifier or a remote.
@@ -238,6 +239,8 @@ Prefer `library://` ids where you can. Those are Music Assistant's own library n
 | `links` | — | Navigation buttons to other dashboard views. |
 | `height` | `556` | Fixed height in pixels. |
 | `fill` | `false` | Work out the height from the space available instead: the card ends at the bottom of the screen and the tiles scroll inside it. Also on a phone. |
+| `scale` | `auto` | Makes everything in the card bigger or smaller, for example `1.3`. `auto` leaves the card as on a Nest Hub up to 1024 pixels wide and lets two columns grow on a wider card, to at most 1.6 times. `1` keeps the normal size everywhere. With a fixed `height`, the height grows along; with `fill: true` the card still ends at the bottom of the screen. |
+| `player_width` | — | The share of the card for the player in two columns, in percent, for example `40`. 28 is about the normal width. The cover grows with it. Ignored when the player is on top. |
 | `layout` | `auto` | `auto` puts the player on top as soon as the screen stands upright (portrait), `columns` always keeps the two columns, `stacked` always puts the player on top. For a portrait kiosk, combine it with `fill: true`. |
 | `fill_margin` | `8` | Space to leave at the bottom when filling. |
 | `volume_max` | `100` | The end of the slider, in percent. |
@@ -335,7 +338,7 @@ If Music Assistant can also reach the speaker with one of its own providers (Chr
 | `uri` | — | Required. A Music Assistant media id — see [Finding media ids](#finding-media-ids). |
 | `name` | — | The label under the tile. |
 | `image` | fetched | A cover image URL. Leave it out and the card uses whatever cover Music Assistant has for this `uri` right now; set it to pin one particular image. If neither exists, the tile shows its icon. |
-| `image_entity` | — | A Home Assistant `image` entity. The tile uses its current image and updates when the entity changes; it takes precedence over `image`. |
+| `image_entity` | — | A Home Assistant `image` entity. The tile uses its current image and updates when the entity changes; it takes precedence over `image`. When this tile's `uri` is playing, the player shows the same image: handy for a radio station without artwork of its own. |
 | `icon` | — | One of the card's built-in icons, or an `mdi:` name. |
 | `play` | `false` | Always play this tile straight away, whatever `tile_action` says. |
 | `radio_mode` | `false` | Start it in Music Assistant's radio mode, which keeps picking similar tracks. |

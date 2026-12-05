@@ -129,6 +129,13 @@
     "layoutStacked": "Always player on top",
     "show_volume": "Show volume control",
     "massQueueTip": "Recommended: install the HACS integration mass_queue. Then the artist page shows the full discography, also on a Nest Hub. Without it you only get the albums a search finds.",
-    "massQueueFound": "mass_queue found. The artist page shows the full discography."
+    "massQueueFound": "mass_queue found. The artist page shows the full discography.",
+    "scale": "Size",
+    "scaleAuto": "Automatic: two columns grow on a wide screen",
+    "scaleOff": "Normal (×1, as on a Nest Hub)",
+    "decimal": ".",
+    "scaleHint": "Makes everything in the card bigger or smaller. Automatic leaves a Nest Hub as it is and grows on a wide tablet.",
+    "player_width": "Width of the player",
+    "playerWidthHint": "Share of the card for the player, in two columns. 28% is the normal size."
   }
 }
