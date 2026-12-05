@@ -652,6 +652,16 @@ ha-icon { pointer-events:none; }
   .wrap.pw:not(.staand) .np .glow { width:min(70%, 200px); height:auto; aspect-ratio:1;
                                     margin:0 0 calc(-1 * min(70%, 200px)); }
 }
+/* A tall card (an iPad, a big screen) has height to spare in the player
+   column. Without this the block stays Nest Hub size and the rest is empty
+   space above and below it. The card measures the spare room itself
+   (_pasHoes) and gives most of it to the cover, with a maximum. */
+@container (min-width: 401px) {
+  .wrap.groei:not(.staand) .np .art, .wrap.groei:not(.staand) .np .leegart {
+    width:var(--cvt); height:var(--cvt); aspect-ratio:auto; }
+  .wrap.groei:not(.staand) .np .glow { width:calc(var(--cvt) + 12px); height:calc(var(--cvt) + 12px);
+    aspect-ratio:auto; margin:-6px 0 calc(-6px - var(--cvt)); }
+}
 /* Artiestpagina */
   .kop .rond { flex:0 0 auto; width:30px; height:30px; border-radius:50%; background:var(--ov1,rgba(255,255,255,.08));
     display:flex; align-items:center; justify-content:center; color:inherit; }
@@ -1911,7 +1921,7 @@ class MusicAssistantTouchCard extends HTMLElement {
     this._tekenRechts();
     clearInterval(this._tikTimer);
     this._tikTimer = setInterval(() => {
-      this._toonVoortgang(); this._pasTegels(); this._toonRail();
+      this._toonVoortgang(); this._pasTegels(); this._toonRail(); this._pasHoes();
     }, 1000);
     if (vul) {
       // Measure when the page has settled, not every second: scrolling moves the
@@ -1929,6 +1939,13 @@ class MusicAssistantTouchCard extends HTMLElement {
         if (Math.round(this.clientWidth) !== this._schaalW) { this._pasSchaal(); this._vulHoogte(); }
       });
       this._maatKijker.observe(this);
+    }
+    // Height changes too (fill, a rotated tablet): then the cover may grow.
+    const wrapEl = this.shadowRoot.querySelector('.wrap');
+    if (this._hoesKijker) this._hoesKijker.disconnect();
+    if (wrapEl && window.ResizeObserver) {
+      this._hoesKijker = new ResizeObserver(() => { this._hoesSleutel = null; this._pasHoes(); });
+      this._hoesKijker.observe(wrapEl);
     }
     this.shadowRoot.addEventListener('click', (ev) => this._klik(ev));
     this.shadowRoot.addEventListener('pointerdown', (ev) => {
@@ -2142,6 +2159,38 @@ class MusicAssistantTouchCard extends HTMLElement {
     this._tegelSleutel = null;
     this._vulH = null;
     this._vulHoogte();
+  }
+
+  // Two columns on a tall card: give the spare height to the cover. Measured
+  // without the growth first, so the result never feeds on itself. Above and
+  // below the block stays about what a Nest Hub has (40px each side).
+  _pasHoes() {
+    const sr = this.shadowRoot;
+    const wrap = sr && sr.querySelector('.wrap');
+    if (!wrap || !this.isConnected) return;
+    const sleutel = wrap.clientWidth + 'x' + wrap.clientHeight + (wrap.classList.contains('staand') ? 's' : '');
+    if (sleutel === this._hoesSleutel) return;
+    const np = sr.getElementById('np');
+    const art = np && np.querySelector('.art, .leegart');
+    const zones = sr.getElementById('zones');
+    const vol = sr.querySelector('.volrow');
+    const col = sr.querySelector('.col.left');
+    if (!art || !zones || !vol || !col) return;
+    this._hoesSleutel = sleutel;
+    wrap.classList.remove('groei');
+    if (wrap.classList.contains('staand') || wrap.clientWidth <= 400) return;
+    const k = art.getBoundingClientRect().width / (art.offsetWidth || 1) || 1;
+    const rc = col.getBoundingClientRect();
+    const onderZones = zones.getBoundingClientRect().bottom;
+    const zichtbaar = vol.offsetParent !== null && getComputedStyle(vol).display !== 'none';
+    const onderBlok = zichtbaar ? vol.getBoundingClientRect().bottom : np.getBoundingClientRect().bottom;
+    const ruimte = ((np.getBoundingClientRect().top - onderZones) + (rc.bottom - onderBlok)) / k;
+    const basis = art.offsetWidth;
+    const max = Math.min(np.clientWidth * 0.86, 320);
+    const groei = Math.min(ruimte - 80, max - basis);
+    if (groei < 12) return;
+    wrap.style.setProperty('--cvt', Math.round(basis + groei) + 'px');
+    wrap.classList.add('groei');
   }
 
   _vulHoogte() {
