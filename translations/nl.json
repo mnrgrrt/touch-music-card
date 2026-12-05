@@ -129,6 +129,13 @@
     "layoutStacked": "Altijd speler bovenaan",
     "show_volume": "Volumeregeling tonen",
     "massQueueTip": "Aanrader: installeer de HACS-integratie mass_queue. Dan toont de artiestpagina de volledige discografie, ook op een Nest Hub. Zonder krijg je alleen de albums die de zoekfunctie vindt.",
-    "massQueueFound": "mass_queue gevonden. De artiestpagina toont de volledige discografie."
+    "massQueueFound": "mass_queue gevonden. De artiestpagina toont de volledige discografie.",
+    "scale": "Grootte",
+    "scaleAuto": "Automatisch: twee kolommen groeien mee op een breed scherm",
+    "scaleOff": "Normaal (×1, zoals op een Nest Hub)",
+    "decimal": ",",
+    "scaleHint": "Maakt alles in de kaart groter of kleiner. Automatisch laat een Nest Hub zoals hij is en groeit mee op een breed tablet.",
+    "player_width": "Breedte van de speler",
+    "playerWidthHint": "Deel van de kaart voor de speler, bij twee kolommen. 28% is de gewone breedte."
   }
 }
