@@ -969,7 +969,7 @@ ha-icon { pointer-events:none; }
   .wrap.staand .np .tx { grid-column:3; padding-left:clamp(14px, 3cqw, 38px); }
   /* A radio stream has no progress: keep its room, invisible, so the buttons
      below do not jump up and down when you switch. */
-  .wrap.staand .np .voort.leeg { visibility:hidden; }
+  .wrap.staand .np .voort.stil { visibility:hidden; }
   /* Room between the speakers and the cover, the same as between the volume
      and the tiles, instead of the cover sticking to the speaker buttons. */
   .wrap.staand .np { padding-top:clamp(18px, 3cqw, 30px); }
@@ -1037,9 +1037,9 @@ ha-icon { pointer-events:none; }
 /* Empty "playing on" line and progress bar: gone in the stacked and phone
    layouts, which have their own rules for a radio stream; in two columns they
    keep their room, invisible, so the cover does not jump. */
-.np .op.leeg, .np .voort.leeg { display:none; }
+.np .op.stil, .np .voort.stil { display:none; }
 @container (min-width: 401px) {
-  .wrap:not(.staand) .np .op.leeg, .wrap:not(.staand) .np .voort.leeg { display:block; visibility:hidden; }
+  .wrap:not(.staand) .np .op.stil, .wrap:not(.staand) .np .voort.stil { display:block; visibility:hidden; }
 }
 /* Two columns: the glow travels with the cover. It used to hang at the top of
    the column, which only looked right while the column was about as high as a
@@ -2988,7 +2988,7 @@ class MusicAssistantTouchCard extends HTMLElement {
     // so the cover stays where it is when you switch from a track to a radio
     // station that has no artist or no progress.
     const elders = (ent && ent !== eigen && s && SPEELT.includes(s.state))
-      ? `<div class="op">${t.playingOn} ${esc(a.friendly_name || ent)}</div>` : '<div class="op leeg">&nbsp;</div>';
+      ? `<div class="op">${t.playingOn} ${esc(a.friendly_name || ent)}</div>` : '<div class="op stil">&nbsp;</div>';
     const duur = parseInt(a.media_duration, 10) || 0;
     np.innerHTML = `
       ${pic && !nietMA ? `<div class="glow" style="background-image:url('${esc(pic)}')"></div>` : ''}
@@ -3003,7 +3003,7 @@ class MusicAssistantTouchCard extends HTMLElement {
       ${duur ? `<div class="voort">
         <div class="vbaan${(a.supported_features & 2) ? ' spoel' : ''}" data-act="spoel"><div class="vfill" id="vfill"></div></div>
         <div class="vtijd"><span id="vnu">0:00</span><span>${mmss(duur)}</span></div>
-      </div>` : `<div class="voort leeg">
+      </div>` : `<div class="voort stil">
         <div class="vbaan"></div><div class="vtijd"><span>0:00</span><span>0:00</span></div>
       </div>`}
       <div class="ctr">
