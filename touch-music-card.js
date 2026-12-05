@@ -25,7 +25,7 @@
 //
 // https://github.com/mnrgrrt/touch-music-card - MIT licensed.
 
-const VERSIE = '2.8.1';
+const VERSIE = '2.8.2';
 
 const KLEIN = (u) => (u || '')
   .replace('ab67616d0000b273', 'ab67616d00004851')
@@ -706,12 +706,18 @@ ha-icon { pointer-events:none; }
    covers next to each other instead of wider gaps. 1024x600 still gives four. */
 /* tabs: onderstreping in plaats van pillen */
 .chips { display:flex; gap:20px; flex-wrap:nowrap; min-width:0; max-width:100%;
-         border-bottom:1px solid var(--line); flex:0 0 auto; overflow:hidden; }
+         border-bottom:1px solid var(--line); flex:0 0 auto;
+         overflow-x:auto; overflow-y:hidden; scrollbar-width:none; overscroll-behavior-x:contain; }
+.chips::-webkit-scrollbar { display:none; }
+/* Tabs keep their whole name. More tabs than fit? Swipe the row sideways;
+   the search button stays put at the right. */
 .chips button { height:36px; font-size:13.5px; font-weight:600; color:var(--flauw);
-                white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-                border-bottom:2px solid transparent; margin-bottom:-1px; flex:0 1 auto; }
+                white-space:nowrap; border-bottom:2px solid transparent; margin-bottom:-1px; flex:0 0 auto; }
 .chips button.on { color:var(--primary-text-color,#e9e9ea); border-bottom-color:var(--acc); }
-.chips button.zoektab { margin-left:auto; flex:0 0 auto; display:flex; align-items:center; }
+.chips button.zoektab { margin-left:auto; flex:0 0 auto; display:flex; align-items:center;
+                        position:sticky; right:0; padding-left:14px;
+                        background:linear-gradient(to right, transparent,
+                          var(--ha-card-background, var(--card-background-color, #1c1c1e)) 12px); }
 .chips button.zoektab ha-icon { --mdc-icon-size:19px; }
 
 .tiles { min-height:0; max-width:100%; height:100%; overflow-y:auto; overflow-x:hidden; display:grid;
@@ -896,8 +902,10 @@ ha-icon { pointer-events:none; }
   .wrap.staand .np .ctr button.shuf ha-icon, .wrap.staand .np .ctr button.rep ha-icon { --mdc-icon-size:28px; }
   .wrap.staand .np .ctr button.hoofd { width:68px; height:68px; }
   .wrap.staand .np .ctr button.hoofd ha-icon { --mdc-icon-size:36px; }
-  .wrap.staand .chips { justify-content:center; }
-  .wrap.staand .chips button.zoektab { margin-left:0; }
+  /* Centred with auto margins, not justify-content: a row wider than the card
+     must still start at its first tab, so it can be scrolled to. */
+  .wrap.staand .chips > button:first-child { margin-left:auto; }
+  .wrap.staand .chips button.zoektab { margin-left:0; margin-right:auto; }
 }
 /* Stacked: minus, slider and plus on exactly the columns of the progress bar
    above, so both bars start and end at the same place. The percentage hangs
@@ -2018,7 +2026,7 @@ class MusicAssistantTouchCard extends HTMLElement {
     this._getekend = this._art.uri + '|' + this._art.tab;
     if (st) { const nw = el.querySelector('.scrollbox .vlak'); if (nw) nw.scrollTop = st; }
     this._tegelSleutel = null;
-    requestAnimationFrame(() => { this._pasTegels(); this._toonRail(); this._pasOverzicht(); });
+    requestAnimationFrame(() => { this._pasTegels(); this._toonRail(); this._pasOverzicht(); this._chipsInBeeld(); });
   }
 
   // Past er meer onder dan 5 nummers, dan tot 10 tonen in plaats van leeg scherm.
@@ -2721,7 +2729,23 @@ class MusicAssistantTouchCard extends HTMLElement {
     else if (this._mode === 'detail') el.innerHTML = this._detailHtml();
     else el.innerHTML = this._zoekHtml();
     this._tegelSleutel = null;
-    requestAnimationFrame(() => { this._pasTegels(); this._toonRail(); });
+    requestAnimationFrame(() => { this._pasTegels(); this._toonRail(); this._chipsInBeeld(); });
+  }
+
+  // A row of tabs wider than the card scrolls sideways. After drawing, scroll
+  // it so the chosen tab is in view, in the middle where possible.
+  _chipsInBeeld() {
+    const sr = this.shadowRoot;
+    if (!sr) return;
+    sr.querySelectorAll('.chips').forEach((rij) => {
+      if (rij.scrollWidth <= rij.clientWidth + 1) return;
+      const on = rij.querySelector('button.on:not(.zoektab)');
+      if (!on) return;
+      const r = rij.getBoundingClientRect();
+      const k = (r.width / (rij.offsetWidth || 1)) || 1; // zoom of the scale setting
+      const x = (on.getBoundingClientRect().left - r.left) / k + rij.scrollLeft;
+      rij.scrollLeft = Math.max(0, x - (rij.clientWidth - on.offsetWidth) / 2);
+    });
   }
 
   _homeHtml() {
