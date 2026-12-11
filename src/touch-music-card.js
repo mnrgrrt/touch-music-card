@@ -2497,10 +2497,32 @@ class MusicAssistantTouchCard extends HTMLElement {
   // as a talk break, just as late as the sound. Zero (the default) changes nothing.
   // Only radio is held back: a track from a library or from Spotify has a length
   // and starts when the player says it starts, so there is nothing to make up for.
+  // radio_lag as a number holds every station one (or more) titles back. As a
+  // list it holds only the stations named: by the station's name as Music
+  // Assistant shows it, or by its uri. Not every station runs a song ahead,
+  // so one number for all of them put the others a song behind.
+  //   radio_lag:
+  //     NPO 2: 1
+  _radioLag(a) {
+    const r = this._cfg.radio_lag;
+    if (r && typeof r === 'object') {
+      const zender = String(a.media_album_name || a.media_channel || '').trim().toLowerCase();
+      const uri = String(a.media_content_id || '');
+      for (const k of Object.keys(r)) {
+        const sleutel = String(k).trim();
+        if ((uri && sleutel === uri) || (zender && sleutel.toLowerCase() === zender)) {
+          return Math.max(0, Number(r[k]) || 0);
+        }
+      }
+      return 0;
+    }
+    return Math.max(0, Number(r) || 0);
+  }
+
   _metaLater(ent, a) {
     const wacht = Math.max(0, Number(this._cfg.radio_delay) || 0) * 1000;
     const radio = !a.media_duration && !!a.media_title;
-    const achter = Math.max(0, Number(this._cfg.radio_lag) || 0);
+    const achter = this._radioLag(a);
     if (!ent || !radio || (!wacht && !achter)) return a;
     if (achter) {
       // Some stations publish their titles a whole song ahead: while you hear one
