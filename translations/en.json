@@ -74,6 +74,7 @@
     "fill_margin": "Space at the bottom when filling (px)",
     "volume_max": "Maximum volume (%, also the end of the slider)",
     "volume_start": "Drop back to (%) when starting above that maximum",
+    "volume_step": "Volume step per press (%)",
     "language": "Language",
     "limit": "Search results per type",
     "search_types": "Searchable",

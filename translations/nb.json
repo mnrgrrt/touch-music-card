@@ -74,6 +74,7 @@
     "fill_margin": "Avstand nederst ved utfylling (px)",
     "volume_max": "Maksimalt volum (%, også slutten av glidebryteren)",
     "volume_start": "Reduser til (%) ved oppstart hvis volumet er høyere enn maksimum",
+    "volume_step": "Volumsteg per trykk (%)",
     "language": "Språk",
     "limit": "Antall søkeresultater per type",
     "search_types": "Søkbare typer",

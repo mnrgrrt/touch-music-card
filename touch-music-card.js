@@ -25,7 +25,7 @@
 //
 // https://github.com/mnrgrrt/touch-music-card - MIT licensed.
 
-const VERSIE = '2.8.3';
+const VERSIE = '2.8.4';
 
 const KLEIN = (u) => (u || '')
   .replace('ab67616d0000b273', 'ab67616d00004851')
@@ -239,6 +239,7 @@ const TAAL = {
       "fill_margin": "Space at the bottom when filling (px)",
       "volume_max": "Maximum volume (%, also the end of the slider)",
       "volume_start": "Drop back to (%) when starting above that maximum",
+      "volume_step": "Volume step per press (%)",
       "language": "Language",
       "limit": "Search results per type",
       "search_types": "Searchable",
@@ -380,6 +381,7 @@ const TAAL = {
       "fill_margin": "Avstand nederst ved utfylling (px)",
       "volume_max": "Maksimalt volum (%, også slutten av glidebryteren)",
       "volume_start": "Reduser til (%) ved oppstart hvis volumet er høyere enn maksimum",
+      "volume_step": "Volumsteg per trykk (%)",
       "language": "Språk",
       "limit": "Antall søkeresultater per type",
       "search_types": "Søkbare typer",
@@ -521,6 +523,7 @@ const TAAL = {
       "fill_margin": "Ruimte onderaan bij vullen (px)",
       "volume_max": "Maximum volume (%, tevens einde van de schuif)",
       "volume_start": "Bij starten terugzetten naar (%) als het daarboven staat",
+      "volume_step": "Volumestap per druk (%)",
       "language": "Taal",
       "limit": "Zoekresultaten per soort",
       "search_types": "Waarop zoeken",
@@ -1535,8 +1538,18 @@ class MusicAssistantTouchCard extends HTMLElement {
     await this._volZet(p / 100).catch(() => {});
   }
 
+  // How far one press on - or + moves the volume. volume_step (in percent,
+  // on the card or on a zone) sets it; without it a press is a twentieth of
+  // the slider, at least 1%.
+  _volStapGrootte() {
+    const z = this._zoneCfg();
+    const v = parseFloat(z.volume_step != null ? z.volume_step : this._cfg.volume_step);
+    if (v > 0 && v <= 100) return v / 100;
+    return Math.max(0.01, this._volMax() / 100 / 20);
+  }
+
   _volStap(richting) {
-    let stap = Math.max(0.01, this._volMax() / 100 / 20);
+    let stap = this._volStapGrootte();
     const ent = this._volEntity();
     if (this._volGetal(ent)) {
       // never a step smaller than the number allows, or a press does nothing
@@ -3421,6 +3434,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         { name: '', type: 'grid', schema: [
           { name: 'volume_max', selector: { number: { min: 5, max: 100, step: 1, mode: 'box' } } },
           { name: 'volume_start', selector: { number: { min: 0, max: 100, step: 1, mode: 'box' } } },
+          { name: 'volume_step', selector: { number: { min: 0.5, max: 25, step: 0.5, mode: 'box' } } },
         ] },
         { name: 'tile_action', selector: { select: { mode: 'dropdown', options: [
           { value: 'open', label: ed.showTracks }, { value: 'play', label: ed.playIt },
@@ -3432,6 +3446,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
       {
         volume_max: c.volume_max == null ? 100 : c.volume_max,
         volume_start: c.volume_start == null ? null : c.volume_start,
+        volume_step: c.volume_step == null ? null : c.volume_step,
         tile_action: c.tile_action || 'open',
         show_volume: c.show_volume !== false,
         transfer_on_switch: c.transfer_on_switch !== false,
@@ -3442,6 +3457,8 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         else delete this._cfg.volume_max;
         if (v.volume_start == null || v.volume_start === '') delete this._cfg.volume_start;
         else this._cfg.volume_start = v.volume_start;
+        if (v.volume_step == null || v.volume_step === '') delete this._cfg.volume_step;
+        else this._cfg.volume_step = v.volume_step;
         this._cfg.tile_action = v.tile_action;
         if (v.show_volume === false) this._cfg.show_volume = false; else delete this._cfg.show_volume;
         this._cfg.transfer_on_switch = !!v.transfer_on_switch;
@@ -3496,6 +3513,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
       { name: '', type: 'grid', schema: [
         { name: 'volume_max', selector: { number: { min: 5, max: 100, step: 1, mode: 'box' } } },
         { name: 'volume_start', selector: { number: { min: 0, max: 100, step: 1, mode: 'box' } } },
+        { name: 'volume_step', selector: { number: { min: 0.5, max: 25, step: 0.5, mode: 'box' } } },
       ] },
       { name: 'turn_off', selector: { entity: { filter: { domain: 'media_player' } } } },
       { name: 'unjoin', selector: { entity: { filter: { domain: 'media_player' } } } },
@@ -3509,6 +3527,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         name: z.name || '', icon: this._mdi(z.icon), entity: z.entity || '',
         volume: z.volume || '', volume_max: z.volume_max == null ? null : z.volume_max,
         volume_start: z.volume_start == null ? null : z.volume_start,
+        volume_step: z.volume_step == null ? null : z.volume_step,
         turn_off: b.turn_off || '', unjoin: b.unjoin || '',
         joinLeader: (b.join && b.join.leader) || '',
         joinMembers: (b.join && b.join.members) || [],
@@ -3519,6 +3538,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         if (v.volume) zn.volume = v.volume;
         if (v.volume_max != null && v.volume_max !== '') zn.volume_max = v.volume_max;
         if (v.volume_start != null && v.volume_start !== '') zn.volume_start = v.volume_start;
+        if (v.volume_step != null && v.volume_step !== '') zn.volume_step = v.volume_step;
         const voor = {};
         if (v.turn_off) voor.turn_off = v.turn_off;
         if (v.unjoin) voor.unjoin = v.unjoin;

@@ -69,7 +69,7 @@ One Spotify-shaped detail is worth naming, because you will find it in the sourc
 
 **Speakers as zones.** A row of buttons for the players and groups you care about. Switching while something is playing moves the queue across, so the music follows you rather than stopping. A zone can turn a group off or join speakers together first; see the caveat under `before` before you use it.
 
-**A volume slider that fits the speaker.** A soundbar can already be loud at 20%, which leaves you fiddling in the first fifth of the slider. Set `volume_max: 20` and the whole slider maps onto 0 to 20%. The volume can also point to an `input_number` or `number`, for an amplifier. The card writes a volume only when you move the slider or press the buttons. It never quietly sets one for you.
+**A volume slider that fits the speaker.** A soundbar can already be loud at 20%, which leaves you fiddling in the first fifth of the slider. Set `volume_max: 20` and the whole slider maps onto 0 to 20%. The volume can also point to an `input_number` or `number`, for an amplifier. The card writes a volume only when you move the slider or press the buttons. It never quietly sets one for you. The − and + buttons move the volume a twentieth of the slider per press, or as far as you set with `volume_step`.
 
 **Tiles for what you actually play.** Categories of tiles with cover art: your playlists, your radio stations, a daily mix. Tapping one opens its tracks, or plays it straight away if you would rather.
 
@@ -354,6 +354,7 @@ Prefer `library://` ids where you can. Those are Music Assistant's own library n
 | `fill_margin` | `8` | Space to leave at the bottom when filling. |
 | `volume_max` | `100` | The end of the slider, in percent. |
 | `volume_start` | — | Drop back to this percentage when starting above `volume_max`. Leave it out and the card never touches your volume on its own. |
+| `volume_step` | — | How far one press on − or + moves the volume, in percent (for example `1` or `2.5`). Leave it out and a press is a twentieth of the slider, at least 1%. |
 | `show_volume` | `true` | Set to `false` to hide the volume control, for example when the volume lives on an amplifier or a remote. |
 | `limit` | `24` | Search results per type. |
 | `search_types` | all four | Which of track, album, artist, playlist can be searched. |
@@ -377,6 +378,7 @@ With a single speaker the card leaves out the speaker switcher: there is nothing
 | `icon` | — | One of the card's built-in icons, or an `mdi:` name. |
 | `volume` | `entity` | Send volume to a different entity than the one that plays: another media player, or an `input_number` or `number` (an amplifier, a DSP). For a number the card maps the slider onto its own min and max. |
 | `volume_max` | inherits | Override the slider range for this zone. |
+| `volume_step` | inherits | Override the volume step for this zone. |
 | `volume_start` | inherits | Override the fallback volume for this zone. |
 | `before` | — | Switch a group off, detach speakers, or join them together before playing here. |
 
