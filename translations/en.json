@@ -20,6 +20,8 @@
   "results": "Results",
   "playAll": "Play all",
   "loading": "Loading...",
+  "sourceFailed": "Could not load this. Trying again in a moment.",
+  "sourceEmpty": "Nothing here.",
   "noTracks": "No tracks found.",
   "track": "track",
   "tracks": "tracks",

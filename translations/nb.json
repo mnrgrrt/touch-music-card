@@ -20,6 +20,8 @@
   "results": "Resultater",
   "playAll": "Spill av alle",
   "loading": "Laster...",
+  "sourceFailed": "Kunne ikke hente dette. Prøver igjen om litt.",
+  "sourceEmpty": "Ingenting her.",
   "noTracks": "Ingen spor funnet.",
   "track": "spor",
   "tracks": "spor",

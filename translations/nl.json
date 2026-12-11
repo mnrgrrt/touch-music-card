@@ -20,6 +20,8 @@
   "results": "Resultaten",
   "playAll": "Speel alles",
   "loading": "Bezig met ophalen...",
+  "sourceFailed": "Kon dit niet ophalen. Zo meteen opnieuw.",
+  "sourceEmpty": "Hier staat niets in.",
   "noTracks": "Geen nummers gevonden.",
   "track": "nummer",
   "tracks": "nummers",

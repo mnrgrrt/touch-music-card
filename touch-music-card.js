@@ -185,6 +185,8 @@ const TAAL = {
     "results": "Results",
     "playAll": "Play all",
     "loading": "Loading...",
+    "sourceFailed": "Could not load this. Trying again in a moment.",
+    "sourceEmpty": "Nothing here.",
     "noTracks": "No tracks found.",
     "track": "track",
     "tracks": "tracks",
@@ -327,6 +329,8 @@ const TAAL = {
     "results": "Resultater",
     "playAll": "Spill av alle",
     "loading": "Laster...",
+    "sourceFailed": "Kunne ikke hente dette. Prøver igjen om litt.",
+    "sourceEmpty": "Ingenting her.",
     "noTracks": "Ingen spor funnet.",
     "track": "spor",
     "tracks": "spor",
@@ -469,6 +473,8 @@ const TAAL = {
     "results": "Resultaten",
     "playAll": "Speel alles",
     "loading": "Bezig met ophalen...",
+    "sourceFailed": "Kon dit niet ophalen. Zo meteen opnieuw.",
+    "sourceEmpty": "Hier staat niets in.",
     "noTracks": "Geen nummers gevonden.",
     "track": "nummer",
     "tracks": "nummers",
@@ -1287,11 +1293,19 @@ class MusicAssistantTouchCard extends HTMLElement {
       delete this._bezigBron[s];
       return items;
     }).catch((e) => {
-      // A failed fetch is cached as empty for the same TTL. Without that, a
-      // Music Assistant that is down turns every redraw into another attempt.
-      this._bron[s] = { tijd: Date.now(), items: [] };
+      // A failed fetch is remembered as failed, so a redraw does not hammer a
+      // Music Assistant that is down. After 30 seconds the card tries again by
+      // itself; before, the tab stayed on "Loading..." until the card was
+      // rebuilt.
+      const oud = this._bron[s];
+      this._bron[s] = { tijd: Date.now(), items: (oud && oud.items) || [], fout: true };
       delete this._bezigBron[s];
       this._fout(e);
+      clearTimeout(this._bronOpnieuw);
+      this._bronOpnieuw = setTimeout(() => {
+        for (const k of Object.keys(this._bron)) if (this._bron[k].fout) delete this._bron[k];
+        if (this.isConnected) this._vulAan();
+      }, 30000);
       return [];
     });
     this._bezigBron[s] = p;
@@ -1328,6 +1342,13 @@ class MusicAssistantTouchCard extends HTMLElement {
     if (!cat.source) return cat.tiles || [];
     const c = this._bron[this._bronSleutel(cat.source)];
     if (!c) return [];
+    // Older than the cache time: keep showing what we have and fetch it fresh
+    // in the background. Before, nothing asked again after the first fetch.
+    if (!c.fout && Date.now() - c.tijd >= BIB_TTL && !this._bezigBron[this._bronSleutel(cat.source)]) {
+      this._bronHaal(cat.source).then(() => {
+        if (this.isConnected && this._mode === 'home') this._tekenRechts();
+      });
+    }
     return c.items.map((it) => ({
       name: it.name,
       uri: it.uri,
@@ -1374,6 +1395,10 @@ class MusicAssistantTouchCard extends HTMLElement {
   // with it. A view can carry its own theme, so the global dark-mode flag is not
   // enough; what counts is what is really behind the card.
   _pasThemaToe() {
+    // Not on the page yet: there is no background to measure, and remembering
+    // that empty answer kept the light theme from switching on until the next
+    // update from Home Assistant. connectedCallback measures again.
+    if (!this.isConnected) return;
     // Measure the surface the card really paints, not a variable that may disagree with
     // it: a view theme can set --card-background-color dark while --ha-card-background,
     // which the surface uses, stays light.
@@ -2367,20 +2392,14 @@ class MusicAssistantTouchCard extends HTMLElement {
     this._tekenZones();
     this._tekenLinks();
     this._tekenRechts();
-    clearInterval(this._tikTimer);
-    this._tikTimer = setInterval(() => {
-      this._toonVoortgang(); this._pasTegels(); this._toonRail(); this._pasHoes();
-    }, 1000);
+    this._startTik();
     if (vul) {
       // Measure when the page has settled, not every second: scrolling moves the
       // card's top, and re-measuring then made the card grow under your finger.
       requestAnimationFrame(() => this._vulHoogte());
       [400, 1200, 3000].forEach((t) => setTimeout(() => this._vulHoogte(), t));
     }
-    if (!this._maatLuister) {
-      this._maatLuister = () => { this._pasSchaal(); this._vulHoogte(); };
-      window.addEventListener('resize', this._maatLuister);
-    }
+    this._luisterMaat();
     // The card can change width without the window doing so (sidebar, edit mode).
     if (!this._maatKijker && window.ResizeObserver) {
       this._maatKijker = new ResizeObserver(() => {
@@ -2786,7 +2805,12 @@ class MusicAssistantTouchCard extends HTMLElement {
     // A source category has nothing to show until its fetch lands. Say so
     // rather than drawing an empty grid that looks like a broken category.
     if (cat.source && !lijst.length) {
-      return chips + `<div class="leeg">${this._taal().loading}</div>`;
+      // Still fetching, failed (and retrying), or really empty: say which.
+      const c = this._bron[this._bronSleutel(cat.source)];
+      const t = this._taal();
+      const tekst = !c ? t.loading : (c.fout ? t.sourceFailed : t.sourceEmpty);
+      if (!c) this._vulAan();
+      return chips + `<div class="leeg">${tekst}</div>`;
     }
     const tiles = lijst.map((t, i) =>
       `<button class="tile" data-act="tegel" data-i="${i}">${this._tegelInhoud(t)}</button>`).join('');
@@ -2927,10 +2951,32 @@ class MusicAssistantTouchCard extends HTMLElement {
   // as a talk break, just as late as the sound. Zero (the default) changes nothing.
   // Only radio is held back: a track from a library or from Spotify has a length
   // and starts when the player says it starts, so there is nothing to make up for.
+  // radio_lag as a number holds every station one (or more) titles back. As a
+  // list it holds only the stations named: by the station's name as Music
+  // Assistant shows it, or by its uri. Not every station runs a song ahead,
+  // so one number for all of them put the others a song behind.
+  //   radio_lag:
+  //     NPO 2: 1
+  _radioLag(a) {
+    const r = this._cfg.radio_lag;
+    if (r && typeof r === 'object') {
+      const zender = String(a.media_album_name || a.media_channel || '').trim().toLowerCase();
+      const uri = String(a.media_content_id || '');
+      for (const k of Object.keys(r)) {
+        const sleutel = String(k).trim();
+        if ((uri && sleutel === uri) || (zender && sleutel.toLowerCase() === zender)) {
+          return Math.max(0, Number(r[k]) || 0);
+        }
+      }
+      return 0;
+    }
+    return Math.max(0, Number(r) || 0);
+  }
+
   _metaLater(ent, a) {
     const wacht = Math.max(0, Number(this._cfg.radio_delay) || 0) * 1000;
     const radio = !a.media_duration && !!a.media_title;
-    const achter = Math.max(0, Number(this._cfg.radio_lag) || 0);
+    const achter = this._radioLag(a);
     if (!ent || !radio || (!wacht && !achter)) return a;
     if (achter) {
       // Some stations publish their titles a whole song ahead: while you hear one
@@ -3183,6 +3229,35 @@ class MusicAssistantTouchCard extends HTMLElement {
     }
     pos = Math.max(0, Math.min(duur, pos));
     this._toonPositie(pos, duur);
+  }
+
+  _startTik() {
+    clearInterval(this._tikTimer);
+    this._tikTimer = setInterval(() => {
+      this._toonVoortgang(); this._pasTegels(); this._toonRail(); this._pasHoes();
+    }, 1000);
+  }
+
+  _luisterMaat() {
+    if (this._maatLuister) return;
+    this._maatLuister = () => { this._pasSchaal(); this._vulHoogte(); };
+    window.addEventListener('resize', this._maatLuister);
+  }
+
+  // Back on the page: a dashboard view that was left and opened again, or a
+  // card that got its data before it was placed. Measure the theme and the
+  // size again and restart the clock that disconnectedCallback stopped.
+  connectedCallback() {
+    if (!this._hass || !this.shadowRoot || !this.shadowRoot.firstChild) return;
+    this._luisterMaat();
+    this._startTik();
+    requestAnimationFrame(() => {
+      if (!this.isConnected) return;
+      this._themaKleur = null;
+      this._pasThemaToe();
+      this._pasLayout();
+      this._syncSpeler();
+    });
   }
 
   disconnectedCallback() {

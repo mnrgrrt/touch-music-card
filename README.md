@@ -364,6 +364,8 @@ Prefer `library://` ids where you can. Those are Music Assistant's own library n
 | `arrows` | `true` | Scroll buttons beside the lists, for panels without a scrollbar. |
 | `transfer_on_switch` | `true` | Move the queue along when you switch speaker. `false` switches the view only. |
 | `retry_next` | `true` | Re-send a skip if nothing happens, which Chromecast players sometimes need. |
+| `radio_lag` | — | Some radio stations name the next song while you still hear the previous one. `radio_lag: 1` keeps the title one song behind, for every station. Better: name only the stations that run ahead, by the name Music Assistant gives them or by their uri, for example `radio_lag: {"NPO 2": 1}`. Other stations are left alone. |
+| `radio_delay` | — | Holds every change in radio title and artwork back by this many seconds, for speakers that play far behind the stream. |
 | `mass_queue_entry` | filled in | The [mass_queue](https://github.com/droans/mass_queue) integration, for the full discography on [the artist page](#the-artist-page). Filled in by the card editor when mass_queue is installed. Leave it out without mass_queue. |
 | `language` | follows HA | A language from [translations](translations/), for example `en` or `nl`. Sets both the card and its editor. A text that is not translated yet shows in English. See [Translations](#translations). |
 
