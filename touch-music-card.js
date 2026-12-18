@@ -25,7 +25,7 @@
 //
 // https://github.com/mnrgrrt/touch-music-card - MIT licensed.
 
-const VERSIE = '2.8.4';
+const VERSIE = '2.8.5';
 
 const KLEIN = (u) => (u || '')
   .replace('ab67616d0000b273', 'ab67616d00004851')
@@ -2002,7 +2002,11 @@ class MusicAssistantTouchCard extends HTMLElement {
           new Promise((_, nee) => setTimeout(() => nee(new Error('timeout')), ms || 30000)),
         ]);
         this._maRoute = 'mass_queue';
-        return r && r.response ? r.response.response : undefined;
+        // mass_queue up to 0.x answered in response.response, 1.0 (Dec 2026)
+        // in response.result. Read both, so either version works.
+        const x = r && r.response;
+        if (!x) return undefined;
+        return x.result !== undefined ? x.result : x.response;
       } catch (e) { this._maFout = String((e && (e.message || e.code)) || e); }
     }
     const ma = await maVerbind(this._hass);
