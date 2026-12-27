@@ -84,6 +84,7 @@
     "keyboard": "Tastatur på skjermen",
     "keyboard_layout": "Tastaturoppsett",
     "arrows": "Rulleknapper ved siden av lister",
+    "zone_labels": "Vis navnene på høyttalerne ved siden av ikonet",
     "transfer_on_switch": "Flytt avspillingskøen ved bytte av høyttaler",
     "retry_next": "Send hopp over-kommandoen på nytt hvis ingenting skjer (Chromecast)",
     "followHa": "Følg Home Assistant",

@@ -25,7 +25,7 @@
 //
 // https://github.com/mnrgrrt/touch-music-card - MIT licensed.
 
-const VERSIE = '2.8.5';
+const VERSIE = '2.9.0';
 
 const KLEIN = (u) => (u || '')
   .replace('ab67616d0000b273', 'ab67616d00004851')
@@ -249,6 +249,7 @@ const TAAL = {
       "keyboard": "On-screen keyboard",
       "keyboard_layout": "Keyboard layout",
       "arrows": "Scroll buttons next to lists",
+      "zone_labels": "Show the speaker names next to their icons",
       "transfer_on_switch": "Move the queue when switching speaker",
       "retry_next": "Re-send skip if nothing happens (Chromecast)",
       "followHa": "Follow Home Assistant",
@@ -393,6 +394,7 @@ const TAAL = {
       "keyboard": "Tastatur på skjermen",
       "keyboard_layout": "Tastaturoppsett",
       "arrows": "Rulleknapper ved siden av lister",
+      "zone_labels": "Vis navnene på høyttalerne ved siden av ikonet",
       "transfer_on_switch": "Flytt avspillingskøen ved bytte av høyttaler",
       "retry_next": "Send hopp over-kommandoen på nytt hvis ingenting skjer (Chromecast)",
       "followHa": "Følg Home Assistant",
@@ -537,6 +539,7 @@ const TAAL = {
       "keyboard": "Schermtoetsenbord",
       "keyboard_layout": "Toetsenbordindeling",
       "arrows": "Scrolknoppen naast lijsten",
+      "zone_labels": "Namen van de speakers naast het icoon tonen",
       "transfer_on_switch": "Muziek meenemen bij wisselen van speaker",
       "retry_next": "Doorspoelen opnieuw sturen als er niets gebeurt (Chromecast)",
       "followHa": "Die van Home Assistant",
@@ -650,6 +653,12 @@ ha-icon { pointer-events:none; }
 .zones button.on ha-icon { color:var(--acc); }
 .zones button.speelt::after { content:''; position:absolute; bottom:3px; width:3px; height:3px;
         border-radius:999px; background:var(--acc); }
+/* zone_labels: the speaker's name next to its icon. Not everyone knows the
+   icons, and a title only shows with a mouse. A long name shortens with an
+   ellipsis; with more than four speakers the card leaves the names out. */
+.zones.labels button { gap:6px; padding:0 8px; min-width:0; }
+.zones .zn { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden;
+             text-overflow:ellipsis; min-width:0; }
 
 /* de speler is de hoofdzaak van de linkerkolom */
 .np { flex:1 1 auto; min-height:0; display:flex; flex-direction:column;
@@ -742,6 +751,10 @@ ha-icon { pointer-events:none; }
 .tile .ic ha-icon { --mdc-icon-size:36px; color:var(--acc); opacity:.85; }
 .tile span { font-size:11.5px; padding-top:6px; max-width:var(--tw,108px); color:var(--zacht);
              white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; }
+/* A long name may take two lines when there is room for it (see _pasTegels):
+   in a list you scroll anyway, or when the extra line still fits. */
+.tiles.twee .tile span { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical;
+             -webkit-line-clamp:2; line-height:1.25; word-break:break-word; }
 
 .lijst { min-height:0; max-width:100%; height:100%; overflow-y:auto; overflow-x:hidden;
          display:flex; flex-direction:column; padding-top:2px; scrollbar-width:none; }
@@ -1349,10 +1362,15 @@ class MusicAssistantTouchCard extends HTMLElement {
         if (this.isConnected && this._mode === 'home') this._tekenRechts();
       });
     }
+    // source.icons: { <uri>: <icon> } gives a list without its own cover a
+    // recognisable icon instead of the same note for all. By uri, not by name:
+    // names change and get translated.
+    const iconen = cat.source.icons || {};
     return c.items.map((it) => ({
       name: it.name,
       uri: it.uri,
-      image: it.image,
+      icon: iconen[it.uri] || undefined,
+      image: iconen[it.uri] ? undefined : it.image,
       play: cat.source.play === true,
       radio_mode: cat.source.radio_mode === true,
     }));
@@ -2489,8 +2507,12 @@ class MusicAssistantTouchCard extends HTMLElement {
 
   _tekenZones() {
     const el = this.shadowRoot.getElementById('zones');
-    el.innerHTML = this._zoneLijst().map((z, i) =>
-      `<button data-act="zone" data-i="${i}" title="${esc(z.name || '')}">${svg(z.icon || 'speaker')}</button>`).join('');
+    const lijst = this._zoneLijst();
+    const namen = this._cfg.zone_labels === true && lijst.length <= 4;
+    el.classList.toggle('labels', namen);
+    el.innerHTML = lijst.map((z, i) =>
+      `<button data-act="zone" data-i="${i}" title="${esc(z.name || '')}">${svg(z.icon || 'speaker')}`
+      + `${namen && z.name ? `<span class="zn">${esc(z.name)}</span>` : ''}</button>`).join('');
   }
 
   // Navigatieknoppen naar andere dashboardweergaven, zodat de view uit
@@ -2704,10 +2726,18 @@ class MusicAssistantTouchCard extends HTMLElement {
     if (sleutel === this._tegelSleutel) return;
     this._tegelSleutel = sleutel;
     vak.style.removeProperty('--tw');
-    if (vak.scrollHeight <= vak.clientHeight + 1) return;
     const kolommen = (getComputedStyle(vak).gridTemplateColumns || '').split(' ')
       .filter(Boolean).length || 4;
-    if (Math.ceil(vak.children.length / kolommen) > 3) return;
+    const rijen = Math.ceil(vak.children.length / kolommen);
+    // Two lines for long names: always in a list longer than three rows (it
+    // scrolls anyway), otherwise only when everything still fits with them.
+    // A Nest Hub with three rows keeps its covers as big as before.
+    vak.classList.remove('twee');
+    const pastZonder = vak.scrollHeight <= vak.clientHeight + 1;
+    vak.classList.add('twee');
+    if (rijen <= 3 && vak.scrollHeight > vak.clientHeight + 1) vak.classList.remove('twee');
+    if (pastZonder) return;
+    if (rijen > 3) return;
     const eerste = vak.querySelector('img, .ph, .ic');
     let tw = Math.round(eerste ? eerste.getBoundingClientRect().width : 108);
     const ondergrens = Math.min(78, tw - 16);
@@ -3473,6 +3503,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         { name: 'player_width', selector: { number: { min: 15, max: 50, step: 1, mode: 'slider', unit_of_measurement: '%' } } },
         { name: 'fill', selector: { boolean: {} } },
         { name: 'arrows', selector: { boolean: {} } },
+        { name: 'zone_labels', selector: { boolean: {} } },
         { name: 'language', selector: { select: { mode: 'dropdown', options: [
           { value: '', label: ed.followHa },
           ...Object.keys(TAAL).map((k) => ({ value: k, label: TAAL[k].languageName })),
@@ -3486,6 +3517,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         player_width: c.player_width == null ? 28 : c.player_width,
         fill: c.fill === true,
         arrows: c.arrows !== false,
+        zone_labels: c.zone_labels === true,
         language: c.language || '',
       },
       (v) => {
@@ -3503,6 +3535,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         else delete this._cfg.player_width;
         if (v.fill) this._cfg.fill = true; else delete this._cfg.fill;
         this._cfg.arrows = !!v.arrows;
+        if (v.zone_labels) this._cfg.zone_labels = true; else delete this._cfg.zone_labels;
         if (v.language) this._cfg.language = v.language; else delete this._cfg.language;
         this._melden();
       }

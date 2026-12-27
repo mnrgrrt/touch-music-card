@@ -84,6 +84,7 @@
     "keyboard": "Schermtoetsenbord",
     "keyboard_layout": "Toetsenbordindeling",
     "arrows": "Scrolknoppen naast lijsten",
+    "zone_labels": "Namen van de speakers naast het icoon tonen",
     "transfer_on_switch": "Muziek meenemen bij wisselen van speaker",
     "retry_next": "Doorspoelen opnieuw sturen als er niets gebeurt (Chromecast)",
     "followHa": "Die van Home Assistant",

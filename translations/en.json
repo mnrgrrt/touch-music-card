@@ -84,6 +84,7 @@
     "keyboard": "On-screen keyboard",
     "keyboard_layout": "Keyboard layout",
     "arrows": "Scroll buttons next to lists",
+    "zone_labels": "Show the speaker names next to their icons",
     "transfer_on_switch": "Move the queue when switching speaker",
     "retry_next": "Re-send skip if nothing happens (Chromecast)",
     "followHa": "Follow Home Assistant",
