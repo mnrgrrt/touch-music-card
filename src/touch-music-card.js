@@ -2290,13 +2290,15 @@ class MusicAssistantTouchCard extends HTMLElement {
     const kolommen = (getComputedStyle(vak).gridTemplateColumns || '').split(' ')
       .filter(Boolean).length || 4;
     const rijen = Math.ceil(vak.children.length / kolommen);
-    // Two lines for long names: always in a list longer than three rows (it
-    // scrolls anyway), otherwise only when everything still fits with them.
-    // A Nest Hub with three rows keeps its covers as big as before.
+    // Two lines for long names, but only where they cost nothing: when
+    // everything still fits with them, or in a long list that scrolls anyway.
+    // A list that just fits on one line per name (four rows on a 1024x768
+    // panel, three on a Nest Hub) stays as it is.
     vak.classList.remove('twee');
     const pastZonder = vak.scrollHeight <= vak.clientHeight + 1;
     vak.classList.add('twee');
-    if (rijen <= 3 && vak.scrollHeight > vak.clientHeight + 1) vak.classList.remove('twee');
+    const pastMet = vak.scrollHeight <= vak.clientHeight + 1;
+    if (!pastMet && (pastZonder || rijen <= 3)) vak.classList.remove('twee');
     if (pastZonder) return;
     if (rijen > 3) return;
     const eerste = vak.querySelector('img, .ph, .ic');
