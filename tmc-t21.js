@@ -250,6 +250,7 @@ const TAAL = {
       "keyboard_layout": "Keyboard layout",
       "arrows": "Scroll buttons next to lists",
       "zone_labels": "Show the speaker names next to their icons",
+      "two_line_names": "Long playlist names on two lines when there is room",
       "transfer_on_switch": "Move the queue when switching speaker",
       "retry_next": "Re-send skip if nothing happens (Chromecast)",
       "followHa": "Follow Home Assistant",
@@ -395,6 +396,7 @@ const TAAL = {
       "keyboard_layout": "Tastaturoppsett",
       "arrows": "Rulleknapper ved siden av lister",
       "zone_labels": "Vis navnene på høyttalerne ved siden av ikonet",
+      "two_line_names": "Lange navn på lister over to linjer når det er plass",
       "transfer_on_switch": "Flytt avspillingskøen ved bytte av høyttaler",
       "retry_next": "Send hopp over-kommandoen på nytt hvis ingenting skjer (Chromecast)",
       "followHa": "Følg Home Assistant",
@@ -540,6 +542,7 @@ const TAAL = {
       "keyboard_layout": "Toetsenbordindeling",
       "arrows": "Scrolknoppen naast lijsten",
       "zone_labels": "Namen van de speakers naast het icoon tonen",
+      "two_line_names": "Lange namen van lijsten op twee regels als er ruimte is",
       "transfer_on_switch": "Muziek meenemen bij wisselen van speaker",
       "retry_next": "Doorspoelen opnieuw sturen als er niets gebeurt (Chromecast)",
       "followHa": "Die van Home Assistant",
@@ -751,7 +754,7 @@ ha-icon { pointer-events:none; }
 .tile .ic ha-icon { --mdc-icon-size:36px; color:var(--acc); opacity:.85; }
 .tile span { font-size:11.5px; padding-top:6px; max-width:var(--tw,108px); color:var(--zacht);
              white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; }
-/* A long name may take two lines when there is room for it (see _pasTegels):
+/* two_line_names: a long name may take two lines when there is room (see _pasTegels):
    in a list you scroll anyway, or when the extra line still fits. */
 .tiles.twee .tile span { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical;
              -webkit-line-clamp:2; line-height:1.25; word-break:break-word; }
@@ -2729,7 +2732,21 @@ class MusicAssistantTouchCard extends HTMLElement {
     const kolommen = (getComputedStyle(vak).gridTemplateColumns || '').split(' ')
       .filter(Boolean).length || 4;
     const rijen = Math.ceil(vak.children.length / kolommen);
-    // Two lines for long names where there is room:
+    vak.classList.remove('twee');
+    if (this._cfg.two_line_names !== true) {
+      // Default, unchanged since 2.8: one line per name.
+      if (vak.scrollHeight <= vak.clientHeight + 1) return;
+      if (rijen > 3) return;
+      const eerste = vak.querySelector('img, .ph, .ic');
+      let tw = Math.round(eerste ? eerste.getBoundingClientRect().width : 108);
+      const ondergrens = Math.min(78, tw - 16);
+      while (tw > ondergrens && vak.scrollHeight > vak.clientHeight + 1) {
+        tw -= 4;
+        vak.style.setProperty('--tw', tw + 'px');
+      }
+      return;
+    }
+    // two_line_names: two lines for long names where there is room:
     // - everything still fits with them: done;
     // - a list of more than three rows: covers may get up to 16px smaller to
     //   keep it scroll-free (four rows on a 1024x768 panel); a long list that
@@ -3522,6 +3539,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         { name: 'fill', selector: { boolean: {} } },
         { name: 'arrows', selector: { boolean: {} } },
         { name: 'zone_labels', selector: { boolean: {} } },
+        { name: 'two_line_names', selector: { boolean: {} } },
         { name: 'language', selector: { select: { mode: 'dropdown', options: [
           { value: '', label: ed.followHa },
           ...Object.keys(TAAL).map((k) => ({ value: k, label: TAAL[k].languageName })),
@@ -3536,6 +3554,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         fill: c.fill === true,
         arrows: c.arrows !== false,
         zone_labels: c.zone_labels === true,
+        two_line_names: c.two_line_names === true,
         language: c.language || '',
       },
       (v) => {
@@ -3554,6 +3573,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         if (v.fill) this._cfg.fill = true; else delete this._cfg.fill;
         this._cfg.arrows = !!v.arrows;
         if (v.zone_labels) this._cfg.zone_labels = true; else delete this._cfg.zone_labels;
+        if (v.two_line_names) this._cfg.two_line_names = true; else delete this._cfg.two_line_names;
         if (v.language) this._cfg.language = v.language; else delete this._cfg.language;
         this._melden();
       }

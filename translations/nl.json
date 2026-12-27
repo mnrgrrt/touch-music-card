@@ -85,6 +85,7 @@
     "keyboard_layout": "Toetsenbordindeling",
     "arrows": "Scrolknoppen naast lijsten",
     "zone_labels": "Namen van de speakers naast het icoon tonen",
+    "two_line_names": "Lange namen van lijsten op twee regels als er ruimte is",
     "transfer_on_switch": "Muziek meenemen bij wisselen van speaker",
     "retry_next": "Doorspoelen opnieuw sturen als er niets gebeurt (Chromecast)",
     "followHa": "Die van Home Assistant",

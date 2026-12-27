@@ -363,6 +363,7 @@ Prefer `library://` ids where you can. Those are Music Assistant's own library n
 | `keyboard_layout` | `qwerty` | Letter layout of the on-screen keyboard: `qwerty`, `azerty`, `nb` (Norwegian, with Æ Ø Å) or `abc` (alphabetical). |
 | `arrows` | `true` | Scroll buttons beside the lists, for panels without a scrollbar. |
 | `zone_labels` | `false` | Show each speaker's name next to its icon, handy on a touch screen where nobody sees a tooltip. A long name is shortened; with more than four speakers the names are left out. |
+| `two_line_names` | `false` | Let a long name under a tile use two lines when there is room. In a list that just fits, the covers may get up to 16px smaller to keep it scroll-free; in a long list you scroll anyway, they stay full size. Handy on a taller screen such as a 1024x768 panel. |
 | `transfer_on_switch` | `true` | Move the queue along when you switch speaker. `false` switches the view only. |
 | `retry_next` | `true` | Re-send a skip if nothing happens, which Chromecast players sometimes need. |
 | `radio_lag` | — | Some radio stations name the next song while you still hear the previous one. `radio_lag: 1` keeps the title one song behind, for every station. Better: name only the stations that run ahead, by the name Music Assistant gives them or by their uri, for example `radio_lag: {"NPO 2": 1}`. Other stations are left alone. |

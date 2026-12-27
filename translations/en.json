@@ -85,6 +85,7 @@
     "keyboard_layout": "Keyboard layout",
     "arrows": "Scroll buttons next to lists",
     "zone_labels": "Show the speaker names next to their icons",
+    "two_line_names": "Long playlist names on two lines when there is room",
     "transfer_on_switch": "Move the queue when switching speaker",
     "retry_next": "Re-send skip if nothing happens (Chromecast)",
     "followHa": "Follow Home Assistant",
