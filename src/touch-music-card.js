@@ -2290,17 +2290,33 @@ class MusicAssistantTouchCard extends HTMLElement {
     const kolommen = (getComputedStyle(vak).gridTemplateColumns || '').split(' ')
       .filter(Boolean).length || 4;
     const rijen = Math.ceil(vak.children.length / kolommen);
-    // Two lines for long names, but only where they cost nothing: when
-    // everything still fits with them, or in a long list that scrolls anyway.
-    // A list that just fits on one line per name (four rows on a 1024x768
-    // panel, three on a Nest Hub) stays as it is.
+    // Two lines for long names where there is room:
+    // - everything still fits with them: done;
+    // - a list of more than three rows: covers may get up to 16px smaller to
+    //   keep it scroll-free (four rows on a 1024x768 panel); a long list that
+    //   scrolls anyway keeps two lines at full size;
+    // - three rows or fewer that only fit on one line (a Nest Hub): one line,
+    //   covers as before.
     vak.classList.remove('twee');
     const pastZonder = vak.scrollHeight <= vak.clientHeight + 1;
     vak.classList.add('twee');
-    const pastMet = vak.scrollHeight <= vak.clientHeight + 1;
-    if (!pastMet && (pastZonder || rijen <= 3)) vak.classList.remove('twee');
+    if (vak.scrollHeight <= vak.clientHeight + 1) return;
+    const eersteBeeld = vak.querySelector('img, .ph, .ic');
+    const start = Math.round(eersteBeeld ? eersteBeeld.getBoundingClientRect().width : 108);
+    if (rijen > 3) {
+      let w = start;
+      while (w > start - 16 && vak.scrollHeight > vak.clientHeight + 1) {
+        w -= 2;
+        vak.style.setProperty('--tw', w + 'px');
+      }
+      if (vak.scrollHeight <= vak.clientHeight + 1) return;
+      vak.style.removeProperty('--tw');
+      if (!pastZonder) return;          // long list: scrolls anyway, two lines
+      vak.classList.remove('twee');     // just fits on one line: keep that
+      return;
+    }
+    vak.classList.remove('twee');
     if (pastZonder) return;
-    if (rijen > 3) return;
     const eerste = vak.querySelector('img, .ph, .ic');
     let tw = Math.round(eerste ? eerste.getBoundingClientRect().width : 108);
     const ondergrens = Math.min(78, tw - 16);
