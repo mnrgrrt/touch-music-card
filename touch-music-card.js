@@ -25,7 +25,7 @@
 //
 // https://github.com/mnrgrrt/touch-music-card - MIT licensed.
 
-const VERSIE = '2.8.5';
+const VERSIE = '2.9.0';
 
 const KLEIN = (u) => (u || '')
   .replace('ab67616d0000b273', 'ab67616d00004851')
@@ -149,6 +149,13 @@ const SOORT_VOLGORDE = { album: 0, ep: 1, single: 2, live: 3, compilation: 4 };
 // from second to second, and a cast dashboard is open for days: too short and
 // the card hangs on the wire, too long and a new playlist stays invisible.
 const BIB_TTL = 10 * 60 * 1000;
+// The picture of a library item as Music Assistant itself returns it: the
+// first image that can be loaded from outside its server.
+const MA_BEELD = (it) => {
+  const l = ((it && it.metadata) || {}).images || [];
+  const b = l.find((x) => x.remotely_accessible && x.type === 'thumb') || l.find((x) => x.remotely_accessible);
+  return b ? b.path : (it && it.image) || undefined;
+};
 const BIB_MAX = 500;
 
 const SOORTEN = [
@@ -199,6 +206,7 @@ const TAAL = {
     "playingOn": "playing on",
     "shuffle": "Shuffle",
     "repeat": "Repeat",
+    "whoListens": "Who's listening?",
     "artist": {
       "overview": "Overview",
       "tracks": "Tracks",
@@ -249,6 +257,11 @@ const TAAL = {
       "keyboard": "On-screen keyboard",
       "keyboard_layout": "Keyboard layout",
       "arrows": "Scroll buttons next to lists",
+      "zone_labels": "Show the speaker names next to their icons",
+      "zone_icons": "Icons on the speaker buttons",
+      "two_line_names": "Long playlist names on two lines when there is room",
+      "profile_entity": "Helper that holds the chosen person (optional)",
+      "profile_reset": "Back to the first person after (minutes, without helper)",
       "transfer_on_switch": "Move the queue when switching speaker",
       "retry_next": "Re-send skip if nothing happens (Chromecast)",
       "followHa": "Follow Home Assistant",
@@ -343,6 +356,7 @@ const TAAL = {
     "playingOn": "spilles av på",
     "shuffle": "Tilfeldig rekkefølge",
     "repeat": "Gjenta",
+    "whoListens": "Hvem lytter?",
     "artist": {
       "overview": "Oversikt",
       "tracks": "Spor",
@@ -393,6 +407,11 @@ const TAAL = {
       "keyboard": "Tastatur på skjermen",
       "keyboard_layout": "Tastaturoppsett",
       "arrows": "Rulleknapper ved siden av lister",
+      "zone_labels": "Vis navnene på høyttalerne ved siden av ikonet",
+      "zone_icons": "Ikoner på høyttalerknappene",
+      "two_line_names": "Lange navn på lister over to linjer når det er plass",
+      "profile_entity": "Hjelper som husker valgt person (valgfritt)",
+      "profile_reset": "Tilbake til første person etter (minutter, uten hjelper)",
       "transfer_on_switch": "Flytt avspillingskøen ved bytte av høyttaler",
       "retry_next": "Send hopp over-kommandoen på nytt hvis ingenting skjer (Chromecast)",
       "followHa": "Følg Home Assistant",
@@ -487,6 +506,7 @@ const TAAL = {
     "playingOn": "speelt op",
     "shuffle": "Willekeurige volgorde",
     "repeat": "Herhalen",
+    "whoListens": "Wie luistert er?",
     "artist": {
       "overview": "Overzicht",
       "tracks": "Nummers",
@@ -537,6 +557,11 @@ const TAAL = {
       "keyboard": "Schermtoetsenbord",
       "keyboard_layout": "Toetsenbordindeling",
       "arrows": "Scrolknoppen naast lijsten",
+      "zone_labels": "Namen van de speakers naast het icoon tonen",
+      "zone_icons": "Iconen op de speakerknoppen",
+      "two_line_names": "Lange namen van lijsten op twee regels als er ruimte is",
+      "profile_entity": "Helper die de gekozen persoon bewaart (optioneel)",
+      "profile_reset": "Terug naar de eerste persoon na (minuten, zonder helper)",
       "transfer_on_switch": "Muziek meenemen bij wisselen van speaker",
       "retry_next": "Doorspoelen opnieuw sturen als er niets gebeurt (Chromecast)",
       "followHa": "Die van Home Assistant",
@@ -650,6 +675,12 @@ ha-icon { pointer-events:none; }
 .zones button.on ha-icon { color:var(--acc); }
 .zones button.speelt::after { content:''; position:absolute; bottom:3px; width:3px; height:3px;
         border-radius:999px; background:var(--acc); }
+/* zone_labels: the speaker's name next to its icon. Not everyone knows the
+   icons, and a title only shows with a mouse. A long name shortens with an
+   ellipsis; with more than four speakers the card leaves the names out. */
+.zones.labels button { gap:6px; padding:0 8px; min-width:0; }
+.zones .zn { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden;
+             text-overflow:ellipsis; min-width:0; }
 
 /* de speler is de hoofdzaak van de linkerkolom */
 .np { flex:1 1 auto; min-height:0; display:flex; flex-direction:column;
@@ -728,6 +759,23 @@ ha-icon { pointer-events:none; }
                         background:linear-gradient(to right, transparent,
                           var(--ha-card-background, var(--card-background-color, #1c1c1e)) 12px); }
 .chips button.zoektab ha-icon { --mdc-icon-size:19px; }
+/* profiles: "who is listening?" button before the tabs, with a small menu. */
+.kop { position:relative; display:flex; align-items:center; gap:12px; min-width:0; max-width:100%; }
+.kop .chips { flex:1 1 auto; }
+.av { flex:0 0 auto; width:30px; height:30px; border-radius:999px; overflow:hidden; display:flex;
+      align-items:center; justify-content:center; font-size:13px; font-weight:700;
+      background:var(--pk, var(--acc)); color:#111; }
+.av img { width:100%; height:100%; object-fit:cover; }
+.av ha-icon { --mdc-icon-size:18px; }
+.av.klein { font-size:11px; letter-spacing:-.2px; }
+button.prof { flex:0 0 auto; border-radius:999px; padding:2px; box-shadow:0 0 0 2px var(--ov1); }
+.profmenu { position:absolute; top:42px; left:0; z-index:5; min-width:190px; padding:6px; border-radius:12px;
+            display:flex; flex-direction:column; gap:2px; box-shadow:0 8px 24px rgba(0,0,0,.45);
+            background:var(--card-background-color, var(--ha-card-background, #2c2c2e)); }
+.profmenu .kopje { font-size:12px; color:var(--flauw); padding:4px 10px 6px; }
+.profmenu button { display:flex; align-items:center; gap:10px; padding:7px 10px; border-radius:8px;
+                   font-size:14px; font-weight:600; text-align:left; }
+.profmenu button.on { background:var(--ov1); color:var(--acc); }
 
 .tiles { min-height:0; max-width:100%; height:100%; overflow-y:auto; overflow-x:hidden; display:grid;
          grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:11px 12px; align-content:start;
@@ -742,6 +790,10 @@ ha-icon { pointer-events:none; }
 .tile .ic ha-icon { --mdc-icon-size:36px; color:var(--acc); opacity:.85; }
 .tile span { font-size:11.5px; padding-top:6px; max-width:var(--tw,108px); color:var(--zacht);
              white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; }
+/* two_line_names: a long name may take two lines when there is room (see _pasTegels):
+   in a list you scroll anyway, or when the extra line still fits. */
+.tiles.twee .tile span { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical;
+             -webkit-line-clamp:2; line-height:1.25; word-break:break-word; }
 
 .lijst { min-height:0; max-width:100%; height:100%; overflow-y:auto; overflow-x:hidden;
          display:flex; flex-direction:column; padding-top:2px; scrollbar-width:none; }
@@ -1215,7 +1267,7 @@ class MusicAssistantTouchCard extends HTMLElement {
       throw new Error('Pick your Music Assistant in the card editor (config_entry_id).');
     }
     this._cfg = config;
-    this._cats = config.categories || [];
+    this._alleCats = config.categories || [];
     // keyboard: true  -> eigen schermtoetsenbord (Nest Hub, kiosk)
     // keyboard: false -> gewoon tekstveld met het toetsenbord van het apparaat
     this._schermtoetsen = config.keyboard !== false;
@@ -1255,7 +1307,7 @@ class MusicAssistantTouchCard extends HTMLElement {
 
   _bronSleutel(b) {
     return [b.media_type || 'playlist', b.order_by || '', b.favorite ? 1 : 0,
-      b.search || '', b.limit || 24].join('|');
+      b.search || '', b.limit || 24, b.provider || ''].join('|');
   }
 
   // Every library answer also feeds the cover index, so a hand-made tile that
@@ -1280,14 +1332,46 @@ class MusicAssistantTouchCard extends HTMLElement {
     if (b.order_by) data.order_by = b.order_by;
     if (b.favorite) data.favorite = true;
     if (b.search) data.search = b.search;
-    const p = this._ws({
-      type: 'call_service',
-      domain: 'music_assistant',
-      service: 'get_library',
-      service_data: data,
-      return_response: true,
-    }).then((r) => {
-      const items = ((r && r.response) || {}).items || [];
+    // With a provider (a profile's own account) Home Assistant's get_library
+    // cannot filter, so ask Music Assistant itself for the library items of
+    // that one provider.
+    // media_type: recent — what was played lately on the music service itself
+    // (Music Assistant's "recently played" for that provider), also lists
+    // nobody saved. Needs mass_queue.
+    const vraag = data.media_type === 'recent'
+      ? this._ws({
+        type: 'call_service',
+        domain: 'mass_queue',
+        service: 'get_recommendations',
+        service_data: Object.assign({ entity: this._speler() },
+          b.provider ? { providers: [].concat(b.provider) } : {}),
+        return_response: true,
+      }).then((r) => {
+        const x = (r && r.response) || {};
+        const mappen = x.response || x.result || [];
+        const van = (id) => mappen.filter((m) => m.item_id === id)
+          .reduce((l, m) => l.concat(m.items || []), []);
+        const gezien = new Set();
+        return van('recently_played_collections').concat(van('recently_played'))
+          .filter((it) => it && it.uri && !gezien.has(it.uri) && gezien.add(it.uri))
+          .slice(0, data.limit)
+          .map((it) => ({ name: it.name, uri: it.uri, image: it.image || undefined, media_type: it.media_type }));
+      })
+      : b.provider
+      ? this._maCmd(`music/${data.media_type}s/library_items`, Object.assign(
+        { limit: data.limit, provider: b.provider },
+        b.order_by ? { order_by: b.order_by } : {},
+        b.favorite ? { favorite: true } : {},
+        b.search ? { search: b.search } : {}), 30000)
+        .then((lijst) => (lijst || []).map((it) => ({ name: it.name, uri: it.uri, image: MA_BEELD(it) })))
+      : this._ws({
+        type: 'call_service',
+        domain: 'music_assistant',
+        service: 'get_library',
+        service_data: data,
+        return_response: true,
+      }).then((r) => ((r && r.response) || {}).items || []);
+    const p = vraag.then((items) => {
       this._onthoudBeeld(items);
       this._bron[s] = { tijd: Date.now(), items };
       delete this._bezigBron[s];
@@ -1312,13 +1396,108 @@ class MusicAssistantTouchCard extends HTMLElement {
     return p;
   }
 
+  // ---------- profiles: "who is listening?" ----------
+  //
+  // profiles: [{ name, provider, entity, image, icon, label, color }] puts a round button in
+  // front of the tabs. The chosen person decides which Music Assistant
+  // provider, or list of providers (for example someone's own Spotify account
+  // plus Music Assistant's own smart lists, 'builtin'), fills the categories
+  // with a source; manual tiles and categories with source.profile: false stay
+  // the same for everyone. Without profiles nothing changes.
+  //
+  // The choice lives in profile_entity (an input_select) when set, so several
+  // screens share it and an automation can switch back. Without a helper the
+  // card keeps it itself and returns to the first person after profile_reset
+  // minutes.
+  _profielen() {
+    const p = this._cfg && this._cfg.profiles;
+    return Array.isArray(p) && p.length ? p.filter((x) => x && x.name) : null;
+  }
+
+  _profiel() {
+    const lijst = this._profielen();
+    if (!lijst || !lijst.length) return null;
+    const ent = this._cfg.profile_entity;
+    const st = ent && this._hass && this._hass.states[ent];
+    const naam = st ? st.state : this._profielNaam;
+    return lijst.find((p) => p.name === naam) || lijst[0];
+  }
+
+  // The tabs for the person who is listening. A category with profile: <name>
+  // (or a list of names) shows only for that person, so someone's own hand-made
+  // tiles do not show up for the others. Without profiles: all of them.
+  get _cats() {
+    const alle = this._alleCats || [];
+    if (!this._profielen()) return alle;
+    const p = this._profiel();
+    return alle.filter((c) => {
+      const w = c && c.profile;
+      if (w === undefined || w === null || typeof w === 'boolean') return true;
+      return (Array.isArray(w) ? w : [w]).map(String).includes(p.name);
+    });
+  }
+
+  _bronVoor(cat) {
+    const b = cat.source;
+    const p = this._profiel();
+    if (!p || !p.provider || b.profile === false || (b.profile !== undefined && b.profile !== true)) return b;
+    // Radio stations do not come from someone's own account: a radio source
+    // stays the same for everyone unless it says profile: true.
+    if ((b.media_type || 'playlist') === 'radio' && b.profile !== true) return b;
+    return Object.assign({}, b, { provider: p.provider });
+  }
+
+  _avatar(p) {
+    const kleur = p.color ? ` style="--pk:${esc(p.color)}"` : '';
+    // entity: the picture Home Assistant has for it, for example a person's
+    // photo (person.anna). Then image, icon, label (short text such as
+    // "All") and last the first letter of the name.
+    const st = p.entity && this._hass && this._hass.states[p.entity];
+    const foto = (st && st.attributes && st.attributes.entity_picture) || p.image;
+    let binnen;
+    let klein = '';
+    if (foto) binnen = `<img src="${esc(foto)}" alt="">`;
+    else if (p.icon) binnen = svg(p.icon);
+    else {
+      const t = p.label ? String(p.label).slice(0, 3) : String(p.name).trim().charAt(0).toUpperCase();
+      if (t.length > 1) klein = ' klein';
+      binnen = esc(t);
+    }
+    return `<span class="av${klein}"${kleur}>${binnen}</span>`;
+  }
+
+  _kiesProfiel(i) {
+    const lijst = this._profielen() || [];
+    const p = lijst[i];
+    this._profielOpen = false;
+    if (!p) { this._tekenRechts(); return; }
+    const ent = this._cfg.profile_entity;
+    const st = ent && this._hass && this._hass.states[ent];
+    if (st) {
+      this._hass.callService(ent.split('.')[0], 'select_option', { entity_id: ent, option: p.name })
+        .catch((e) => this._fout(e));
+    }
+    this._profielNaam = p.name;
+    clearTimeout(this._profielTerug);
+    const min = this._cfg.profile_reset == null ? 30 : Number(this._cfg.profile_reset);
+    if (!st && min > 0 && i > 0) {
+      this._profielTerug = setTimeout(() => {
+        this._profielNaam = null;
+        if (this.isConnected && this._mode === 'home') this._tekenRechts();
+      }, min * 60000);
+    }
+    this._mode = 'home';
+    this._cat = 0;
+    this._tekenRechts();
+  }
+
   // Work out what is still missing and fetch it, once, in parallel.
   _vulAan() {
     if (!this._hass || !this._cfg || !this._cfg.config_entry_id) return;
     const soorten = new Set();
     const taken = [];
     for (const cat of this._cats) {
-      if (cat.source) { taken.push(this._bronHaal(cat.source)); continue; }
+      if (cat.source) { taken.push(this._bronHaal(this._bronVoor(cat))); continue; }
       for (const t of cat.tiles || []) {
         // A pinned image or a chosen icon needs nothing fetched.
         if (t.image || t.icon || this._beeld[t.uri]) continue;
@@ -1340,20 +1519,26 @@ class MusicAssistantTouchCard extends HTMLElement {
   _tegelsVan(cat) {
     if (!cat) return [];
     if (!cat.source) return cat.tiles || [];
-    const c = this._bron[this._bronSleutel(cat.source)];
+    const bron = this._bronVoor(cat);
+    const c = this._bron[this._bronSleutel(bron)];
     if (!c) return [];
     // Older than the cache time: keep showing what we have and fetch it fresh
     // in the background. Before, nothing asked again after the first fetch.
-    if (!c.fout && Date.now() - c.tijd >= BIB_TTL && !this._bezigBron[this._bronSleutel(cat.source)]) {
-      this._bronHaal(cat.source).then(() => {
+    if (!c.fout && Date.now() - c.tijd >= BIB_TTL && !this._bezigBron[this._bronSleutel(bron)]) {
+      this._bronHaal(bron).then(() => {
         if (this.isConnected && this._mode === 'home') this._tekenRechts();
       });
     }
+    // source.icons: { <uri>: <icon> } gives a list without its own cover a
+    // recognisable icon instead of the same note for all. By uri, not by name:
+    // names change and get translated.
+    const iconen = cat.source.icons || {};
     return c.items.map((it) => ({
       name: it.name,
       uri: it.uri,
-      image: it.image,
-      play: cat.source.play === true,
+      icon: iconen[it.uri] || undefined,
+      image: iconen[it.uri] ? undefined : it.image,
+      play: cat.source.play === true || it.media_type === 'track',
       radio_mode: cat.source.radio_mode === true,
     }));
   }
@@ -1387,6 +1572,12 @@ class MusicAssistantTouchCard extends HTMLElement {
     this._hass = hass;
     if (eerste || !this.shadowRoot.firstChild) this._bouw();
     else this._volgBeelden(vorige);
+    // The profile helper changed (another screen, an automation): show that
+    // person's lists.
+    const pe = this._cfg && this._profielen() && this._cfg.profile_entity;
+    if (pe && vorige && vorige.states[pe] !== hass.states[pe]
+      && (vorige.states[pe] || {}).state !== (hass.states[pe] || {}).state
+      && this._mode === 'home') { this._cat = 0; this._tekenRechts(); }
     this._pasThemaToe();
     this._syncSpeler();
   }
@@ -2007,7 +2198,13 @@ class MusicAssistantTouchCard extends HTMLElement {
         const x = r && r.response;
         if (!x) return undefined;
         return x.result !== undefined ? x.result : x.response;
-      } catch (e) { this._maFout = String((e && (e.message || e.code)) || e); }
+      } catch (e) {
+        this._maFout = String((e && (e.message || e.code)) || e);
+        // An empty answer (an empty library, for example) reaches Home
+        // Assistant as nothing and comes back as this error: that is empty,
+        // not broken.
+        if (/expected a dictionary/i.test(this._maFout)) { this._maRoute = 'mass_queue'; return undefined; }
+      }
     }
     const ma = await maVerbind(this._hass);
     if (!ma) throw new Error('geen directe koppeling');
@@ -2489,8 +2686,14 @@ class MusicAssistantTouchCard extends HTMLElement {
 
   _tekenZones() {
     const el = this.shadowRoot.getElementById('zones');
-    el.innerHTML = this._zoneLijst().map((z, i) =>
-      `<button data-act="zone" data-i="${i}" title="${esc(z.name || '')}">${svg(z.icon || 'speaker')}</button>`).join('');
+    const lijst = this._zoneLijst();
+    // zone_icons: false shows only the names, without the icons.
+    const zonder = this._cfg.zone_icons === false && lijst.every((z) => z.name);
+    const namen = zonder || (this._cfg.zone_labels === true && lijst.length <= 4);
+    el.classList.toggle('labels', namen);
+    el.innerHTML = lijst.map((z, i) =>
+      `<button data-act="zone" data-i="${i}" title="${esc(z.name || '')}">${zonder ? '' : svg(z.icon || 'speaker')}`
+      + `${namen && z.name ? `<span class="zn">${esc(z.name)}</span>` : ''}</button>`).join('');
   }
 
   // Navigatieknoppen naar andere dashboardweergaven, zodat de view uit
@@ -2511,6 +2714,7 @@ class MusicAssistantTouchCard extends HTMLElement {
   _klik(ev) {
     const pad = ev.composedPath();
     const t = pad.find((n) => n.dataset && n.dataset.act);
+    if (!t && this._profielOpen) { this._profielOpen = false; this._tekenRechts(); return; }
     if (!t) {
       // Tik op de artiestnaam bij 'nu speelt': naar de artiestpagina.
       if (pad.some((n) => n.classList && n.classList.contains('a') && n.closest && n.closest('.np'))) this._artiestVanNu();
@@ -2518,6 +2722,9 @@ class MusicAssistantTouchCard extends HTMLElement {
     }
     const a = t.dataset.act;
     const i = t.dataset.i !== undefined ? parseInt(t.dataset.i, 10) : null;
+    if (a === 'prof') { this._profielOpen = !this._profielOpen; this._tekenRechts(); return; }
+    if (a === 'profkies') { this._kiesProfiel(i); return; }
+    if (this._profielOpen) { this._profielOpen = false; if (a !== 'cat' && a !== 'naarzoek') this._tekenRechts(); }
     if (a === 'shuffle') this._shuffleDoorKaart = false;
     if (this._art && a.charAt(0) === 'a' && a !== 'alles' && this._artKlik(a, i, t)) return;
     if (a === 'zone') this._wisselZone(i, t);
@@ -2704,10 +2911,50 @@ class MusicAssistantTouchCard extends HTMLElement {
     if (sleutel === this._tegelSleutel) return;
     this._tegelSleutel = sleutel;
     vak.style.removeProperty('--tw');
-    if (vak.scrollHeight <= vak.clientHeight + 1) return;
     const kolommen = (getComputedStyle(vak).gridTemplateColumns || '').split(' ')
       .filter(Boolean).length || 4;
-    if (Math.ceil(vak.children.length / kolommen) > 3) return;
+    const rijen = Math.ceil(vak.children.length / kolommen);
+    vak.classList.remove('twee');
+    if (this._cfg.two_line_names !== true) {
+      // Default, unchanged since 2.8: one line per name.
+      if (vak.scrollHeight <= vak.clientHeight + 1) return;
+      if (rijen > 3) return;
+      const eerste = vak.querySelector('img, .ph, .ic');
+      let tw = Math.round(eerste ? eerste.getBoundingClientRect().width : 108);
+      const ondergrens = Math.min(78, tw - 16);
+      while (tw > ondergrens && vak.scrollHeight > vak.clientHeight + 1) {
+        tw -= 4;
+        vak.style.setProperty('--tw', tw + 'px');
+      }
+      return;
+    }
+    // two_line_names: two lines for long names where there is room:
+    // - everything still fits with them: done;
+    // - a list of more than three rows: covers may get up to 16px smaller to
+    //   keep it scroll-free (four rows on a 1024x768 panel); a long list that
+    //   scrolls anyway keeps two lines at full size;
+    // - three rows or fewer that only fit on one line (a Nest Hub): one line,
+    //   covers as before.
+    vak.classList.remove('twee');
+    const pastZonder = vak.scrollHeight <= vak.clientHeight + 1;
+    vak.classList.add('twee');
+    if (vak.scrollHeight <= vak.clientHeight + 1) return;
+    const eersteBeeld = vak.querySelector('img, .ph, .ic');
+    const start = Math.round(eersteBeeld ? eersteBeeld.getBoundingClientRect().width : 108);
+    if (rijen > 3) {
+      let w = start;
+      while (w > start - 16 && vak.scrollHeight > vak.clientHeight + 1) {
+        w -= 2;
+        vak.style.setProperty('--tw', w + 'px');
+      }
+      if (vak.scrollHeight <= vak.clientHeight + 1) return;
+      vak.style.removeProperty('--tw');
+      if (!pastZonder) return;          // long list: scrolls anyway, two lines
+      vak.classList.remove('twee');     // just fits on one line: keep that
+      return;
+    }
+    vak.classList.remove('twee');
+    if (pastZonder) return;
     const eerste = vak.querySelector('img, .ph, .ic');
     let tw = Math.round(eerste ? eerste.getBoundingClientRect().width : 108);
     const ondergrens = Math.min(78, tw - 16);
@@ -2810,7 +3057,7 @@ class MusicAssistantTouchCard extends HTMLElement {
     // rather than drawing an empty grid that looks like a broken category.
     if (cat.source && !lijst.length) {
       // Still fetching, failed (and retrying), or really empty: say which.
-      const c = this._bron[this._bronSleutel(cat.source)];
+      const c = this._bron[this._bronSleutel(this._bronVoor(cat))];
       const t = this._taal();
       const tekst = !c ? t.loading : (c.fout ? t.sourceFailed : t.sourceEmpty);
       if (!c) this._vulAan();
@@ -2857,9 +3104,20 @@ class MusicAssistantTouchCard extends HTMLElement {
   _tabsHtml(zoekt) {
     const tabs = this._cats.map((c, i) =>
       `<button class="${!zoekt && i === this._cat ? 'on' : ''}" data-act="cat" data-i="${i}">${esc(c.name)}</button>`).join('');
-    return `<div class="chips">${tabs}
+    const rij = `<div class="chips">${tabs}
       <button class="zoektab${zoekt ? ' on' : ''}" data-act="naarzoek"
               title="${esc(this._taal().search)}">${svg('zoek')}</button></div>`;
+    const lijst = this._profielen();
+    if (!lijst) return rij;
+    const p = this._profiel();
+    const wie = this._taal().whoListens || TAAL.en.whoListens;
+    const menu = this._profielOpen
+      ? `<div class="profmenu"><div class="kopje">${esc(wie)}</div>${lijst.map((x, i) =>
+        `<button class="${x === p ? 'on' : ''}" data-act="profkies" data-i="${i}">${this._avatar(x)}`
+        + `<span>${esc(x.name)}</span></button>`).join('')}</div>`
+      : '';
+    return `<div class="kop"><button class="prof" data-act="prof" title="${esc(wie)}: ${esc(p.name)}">`
+      + `${this._avatar(p)}</button>${rij}${menu}</div>`;
   }
 
   _zoekHtml() {
@@ -3082,7 +3340,7 @@ class MusicAssistantTouchCard extends HTMLElement {
   // picture you made for it, also in the player.
   _eigenHoes(uri) {
     if (!uri || !this._hass) return '';
-    for (const cat of this._cats || []) {
+    for (const cat of this._alleCats || []) {
       for (const t of cat.tiles || []) {
         if (!t.image_entity || t.uri !== uri) continue;
         const st = this._hass.states[t.image_entity];
@@ -3473,6 +3731,11 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         { name: 'player_width', selector: { number: { min: 15, max: 50, step: 1, mode: 'slider', unit_of_measurement: '%' } } },
         { name: 'fill', selector: { boolean: {} } },
         { name: 'arrows', selector: { boolean: {} } },
+        { name: 'zone_labels', selector: { boolean: {} } },
+        { name: 'zone_icons', selector: { boolean: {} } },
+        { name: 'two_line_names', selector: { boolean: {} } },
+        { name: 'profile_entity', selector: { entity: { domain: ['input_select', 'select'] } } },
+        { name: 'profile_reset', selector: { number: { min: 0, max: 240, step: 5, mode: 'box', unit_of_measurement: 'min' } } },
         { name: 'language', selector: { select: { mode: 'dropdown', options: [
           { value: '', label: ed.followHa },
           ...Object.keys(TAAL).map((k) => ({ value: k, label: TAAL[k].languageName })),
@@ -3486,6 +3749,11 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         player_width: c.player_width == null ? 28 : c.player_width,
         fill: c.fill === true,
         arrows: c.arrows !== false,
+        zone_labels: c.zone_labels === true,
+        zone_icons: c.zone_icons !== false,
+        two_line_names: c.two_line_names === true,
+        profile_entity: c.profile_entity || '',
+        profile_reset: c.profile_reset == null ? 30 : c.profile_reset,
         language: c.language || '',
       },
       (v) => {
@@ -3503,6 +3771,13 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         else delete this._cfg.player_width;
         if (v.fill) this._cfg.fill = true; else delete this._cfg.fill;
         this._cfg.arrows = !!v.arrows;
+        if (v.zone_labels) this._cfg.zone_labels = true; else delete this._cfg.zone_labels;
+        if (v.zone_icons === false) this._cfg.zone_icons = false; else delete this._cfg.zone_icons;
+        if (v.two_line_names) this._cfg.two_line_names = true; else delete this._cfg.two_line_names;
+        if (v.profile_entity) this._cfg.profile_entity = v.profile_entity; else delete this._cfg.profile_entity;
+        if (v.profile_reset != null && v.profile_reset !== '' && Number(v.profile_reset) !== 30) {
+          this._cfg.profile_reset = Number(v.profile_reset);
+        } else delete this._cfg.profile_reset;
         if (v.language) this._cfg.language = v.language; else delete this._cfg.language;
         this._melden();
       }

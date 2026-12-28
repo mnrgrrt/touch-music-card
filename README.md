@@ -362,6 +362,12 @@ Prefer `library://` ids where you can. Those are Music Assistant's own library n
 | `keyboard` | `true` | The on-screen keyboard. Set `false` on a phone or PC to use a normal text field. |
 | `keyboard_layout` | `qwerty` | Letter layout of the on-screen keyboard: `qwerty`, `azerty`, `nb` (Norwegian, with Æ Ø Å) or `abc` (alphabetical). |
 | `arrows` | `true` | Scroll buttons beside the lists, for panels without a scrollbar. |
+| `zone_labels` | `false` | Show each speaker's name next to its icon, handy on a touch screen where nobody sees a tooltip. A long name is shortened; with more than four speakers the names are left out. |
+| `zone_icons` | `true` | `false` shows only the speaker names on the buttons, without the icons. |
+| `two_line_names` | `false` | Let a long name under a tile use two lines when there is room. In a list that just fits, the covers may get up to 16px smaller to keep it scroll-free; in a long list you scroll anyway, they stay full size. Handy on a taller screen such as a 1024x768 panel. |
+| `profiles` | — | A "who is listening?" button in front of the tabs. Each person gets a `name` and the Music Assistant `provider` whose library fills the categories with a `source`, for example someone's own Spotify account: `profiles: [{name: Home, provider: spotify--4EB4y8TB}, {name: Anna, provider: spotify--ah3VSrry}]`. `provider` can also be a list, to mix sources on one tab: `provider: [spotify--ah3VSrry, builtin]` adds Music Assistant's own smart lists (Recently played, Random tracks) to that person's lists. Leave out `provider` for a person who sees everything. Optional per person: `entity` (use the picture Home Assistant has for it, such as `person.anna`), `image` (a picture), `icon`, `label` (up to three letters instead of the first letter of the name, for example `All`) and `color`. Hand-made tiles, such as your radio stations, stay the same for everyone. The provider ids are on the Music Assistant settings page of each source, in its address. |
+| `profile_entity` | — | An `input_select` that holds the chosen person, with the profile names as its options. Screens that use the same helper show the same person, and an automation can switch back, for example every morning. Without it each screen keeps its own choice. |
+| `profile_reset` | `30` | Without `profile_entity`: back to the first person after this many minutes. `0` keeps the choice. |
 | `transfer_on_switch` | `true` | Move the queue along when you switch speaker. `false` switches the view only. |
 | `retry_next` | `true` | Re-send a skip if nothing happens, which Chromecast players sometimes need. |
 | `radio_lag` | — | Some radio stations name the next song while you still hear the previous one. `radio_lag: 1` keeps the title one song behind, for every station. Better: name only the stations that run ahead, by the name Music Assistant gives them or by their uri, for example `radio_lag: {"NPO 2": 1}`. Other stations are left alone. |
@@ -433,16 +439,19 @@ If Music Assistant can also reach the speaker with one of its own providers (Chr
 | `name` | — | The heading above the tiles. |
 | `tiles` | — | The tiles in this category, written by you. |
 | `source` | — | Let Music Assistant fill it instead. Replaces `tiles`. |
+| `profile` | — | With `profiles`: show this tab only for this person, or for a list of persons, for example `profile: Anna` for her own hand-made tiles. |
 
 ### Source
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `media_type` | `playlist` | `playlist`, `album`, `artist`, `track` or `radio` (your radio stations). |
+| `media_type` | `playlist` | `playlist`, `album`, `artist`, `track` or `radio` (your radio stations). `recent` shows what was played lately on the music service itself, also lists nobody saved; with `profiles`, for the chosen person's account. Needs [mass_queue](https://github.com/droans/mass_queue). |
 | `limit` | `12` | How many tiles. |
 | `order_by` | library order | `last_played_desc`, `timestamp_added_desc` or `random`. |
 | `favorite` | `false` | Only what is marked as a favourite in Music Assistant. |
 | `play` | `false` | Tapping a tile plays it straight away instead of opening it. |
+| `icons` | — | Icons for lists without a cover of their own, by uri: `icons: {"library://playlist/46": shuffle}`. Without it they all get the same music note. |
+| `profile` | `true` | With `profiles`: `false` keeps this source the same for every person instead of following the chosen person's provider. Radio stations (`media_type: radio`) stay the same for everyone unless you set `true`. |
 
 ### Tile
 
