@@ -258,6 +258,7 @@ const TAAL = {
       "keyboard_layout": "Keyboard layout",
       "arrows": "Scroll buttons next to lists",
       "zone_labels": "Show the speaker names next to their icons",
+      "zone_icons": "Icons on the speaker buttons",
       "two_line_names": "Long playlist names on two lines when there is room",
       "profile_entity": "Helper that holds the chosen person (optional)",
       "profile_reset": "Back to the first person after (minutes, without helper)",
@@ -407,6 +408,7 @@ const TAAL = {
       "keyboard_layout": "Tastaturoppsett",
       "arrows": "Rulleknapper ved siden av lister",
       "zone_labels": "Vis navnene på høyttalerne ved siden av ikonet",
+      "zone_icons": "Ikoner på høyttalerknappene",
       "two_line_names": "Lange navn på lister over to linjer når det er plass",
       "profile_entity": "Hjelper som husker valgt person (valgfritt)",
       "profile_reset": "Tilbake til første person etter (minutter, uten hjelper)",
@@ -556,6 +558,7 @@ const TAAL = {
       "keyboard_layout": "Toetsenbordindeling",
       "arrows": "Scrolknoppen naast lijsten",
       "zone_labels": "Namen van de speakers naast het icoon tonen",
+      "zone_icons": "Iconen op de speakerknoppen",
       "two_line_names": "Lange namen van lijsten op twee regels als er ruimte is",
       "profile_entity": "Helper die de gekozen persoon bewaart (optioneel)",
       "profile_reset": "Terug naar de eerste persoon na (minuten, zonder helper)",
@@ -2656,10 +2659,12 @@ class MusicAssistantTouchCard extends HTMLElement {
   _tekenZones() {
     const el = this.shadowRoot.getElementById('zones');
     const lijst = this._zoneLijst();
-    const namen = this._cfg.zone_labels === true && lijst.length <= 4;
+    // zone_icons: false shows only the names, without the icons.
+    const zonder = this._cfg.zone_icons === false && lijst.every((z) => z.name);
+    const namen = zonder || (this._cfg.zone_labels === true && lijst.length <= 4);
     el.classList.toggle('labels', namen);
     el.innerHTML = lijst.map((z, i) =>
-      `<button data-act="zone" data-i="${i}" title="${esc(z.name || '')}">${svg(z.icon || 'speaker')}`
+      `<button data-act="zone" data-i="${i}" title="${esc(z.name || '')}">${zonder ? '' : svg(z.icon || 'speaker')}`
       + `${namen && z.name ? `<span class="zn">${esc(z.name)}</span>` : ''}</button>`).join('');
   }
 
@@ -3699,6 +3704,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         { name: 'fill', selector: { boolean: {} } },
         { name: 'arrows', selector: { boolean: {} } },
         { name: 'zone_labels', selector: { boolean: {} } },
+        { name: 'zone_icons', selector: { boolean: {} } },
         { name: 'two_line_names', selector: { boolean: {} } },
         { name: 'profile_entity', selector: { entity: { domain: ['input_select', 'select'] } } },
         { name: 'profile_reset', selector: { number: { min: 0, max: 240, step: 5, mode: 'box', unit_of_measurement: 'min' } } },
@@ -3716,6 +3722,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         fill: c.fill === true,
         arrows: c.arrows !== false,
         zone_labels: c.zone_labels === true,
+        zone_icons: c.zone_icons !== false,
         two_line_names: c.two_line_names === true,
         profile_entity: c.profile_entity || '',
         profile_reset: c.profile_reset == null ? 30 : c.profile_reset,
@@ -3737,6 +3744,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         if (v.fill) this._cfg.fill = true; else delete this._cfg.fill;
         this._cfg.arrows = !!v.arrows;
         if (v.zone_labels) this._cfg.zone_labels = true; else delete this._cfg.zone_labels;
+        if (v.zone_icons === false) this._cfg.zone_icons = false; else delete this._cfg.zone_icons;
         if (v.two_line_names) this._cfg.two_line_names = true; else delete this._cfg.two_line_names;
         if (v.profile_entity) this._cfg.profile_entity = v.profile_entity; else delete this._cfg.profile_entity;
         if (v.profile_reset != null && v.profile_reset !== '' && Number(v.profile_reset) !== 30) {

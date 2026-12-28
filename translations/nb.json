@@ -86,6 +86,7 @@
     "keyboard_layout": "Tastaturoppsett",
     "arrows": "Rulleknapper ved siden av lister",
     "zone_labels": "Vis navnene på høyttalerne ved siden av ikonet",
+    "zone_icons": "Ikoner på høyttalerknappene",
     "two_line_names": "Lange navn på lister over to linjer når det er plass",
     "profile_entity": "Hjelper som husker valgt person (valgfritt)",
     "profile_reset": "Tilbake til første person etter (minutter, uten hjelper)",

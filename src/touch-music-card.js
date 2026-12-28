@@ -2205,10 +2205,12 @@ class MusicAssistantTouchCard extends HTMLElement {
   _tekenZones() {
     const el = this.shadowRoot.getElementById('zones');
     const lijst = this._zoneLijst();
-    const namen = this._cfg.zone_labels === true && lijst.length <= 4;
+    // zone_icons: false shows only the names, without the icons.
+    const zonder = this._cfg.zone_icons === false && lijst.every((z) => z.name);
+    const namen = zonder || (this._cfg.zone_labels === true && lijst.length <= 4);
     el.classList.toggle('labels', namen);
     el.innerHTML = lijst.map((z, i) =>
-      `<button data-act="zone" data-i="${i}" title="${esc(z.name || '')}">${svg(z.icon || 'speaker')}`
+      `<button data-act="zone" data-i="${i}" title="${esc(z.name || '')}">${zonder ? '' : svg(z.icon || 'speaker')}`
       + `${namen && z.name ? `<span class="zn">${esc(z.name)}</span>` : ''}</button>`).join('');
   }
 
@@ -3248,6 +3250,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         { name: 'fill', selector: { boolean: {} } },
         { name: 'arrows', selector: { boolean: {} } },
         { name: 'zone_labels', selector: { boolean: {} } },
+        { name: 'zone_icons', selector: { boolean: {} } },
         { name: 'two_line_names', selector: { boolean: {} } },
         { name: 'profile_entity', selector: { entity: { domain: ['input_select', 'select'] } } },
         { name: 'profile_reset', selector: { number: { min: 0, max: 240, step: 5, mode: 'box', unit_of_measurement: 'min' } } },
@@ -3265,6 +3268,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         fill: c.fill === true,
         arrows: c.arrows !== false,
         zone_labels: c.zone_labels === true,
+        zone_icons: c.zone_icons !== false,
         two_line_names: c.two_line_names === true,
         profile_entity: c.profile_entity || '',
         profile_reset: c.profile_reset == null ? 30 : c.profile_reset,
@@ -3286,6 +3290,7 @@ class MusicAssistantTouchCardEditor extends HTMLElement {
         if (v.fill) this._cfg.fill = true; else delete this._cfg.fill;
         this._cfg.arrows = !!v.arrows;
         if (v.zone_labels) this._cfg.zone_labels = true; else delete this._cfg.zone_labels;
+        if (v.zone_icons === false) this._cfg.zone_icons = false; else delete this._cfg.zone_icons;
         if (v.two_line_names) this._cfg.two_line_names = true; else delete this._cfg.two_line_names;
         if (v.profile_entity) this._cfg.profile_entity = v.profile_entity; else delete this._cfg.profile_entity;
         if (v.profile_reset != null && v.profile_reset !== '' && Number(v.profile_reset) !== 30) {

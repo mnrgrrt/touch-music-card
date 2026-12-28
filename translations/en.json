@@ -86,6 +86,7 @@
     "keyboard_layout": "Keyboard layout",
     "arrows": "Scroll buttons next to lists",
     "zone_labels": "Show the speaker names next to their icons",
+    "zone_icons": "Icons on the speaker buttons",
     "two_line_names": "Long playlist names on two lines when there is room",
     "profile_entity": "Helper that holds the chosen person (optional)",
     "profile_reset": "Back to the first person after (minutes, without helper)",

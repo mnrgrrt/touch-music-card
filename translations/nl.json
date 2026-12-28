@@ -86,6 +86,7 @@
     "keyboard_layout": "Toetsenbordindeling",
     "arrows": "Scrolknoppen naast lijsten",
     "zone_labels": "Namen van de speakers naast het icoon tonen",
+    "zone_icons": "Iconen op de speakerknoppen",
     "two_line_names": "Lange namen van lijsten op twee regels als er ruimte is",
     "profile_entity": "Helper die de gekozen persoon bewaart (optioneel)",
     "profile_reset": "Terug naar de eerste persoon na (minuten, zonder helper)",
