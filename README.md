@@ -38,7 +38,7 @@ More people in the house with their own Spotify? Add `profiles` and a "who is li
 
 ![The "who is listening?" menu: Everyone, Anna and Tom](images/music-card-profiles.png)
 
-The same card in a dark theme:
+And in a dark theme, with other categories:
 
 ![The card in a dark theme](images/music-card-dark.png)
 
