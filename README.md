@@ -445,7 +445,7 @@ If Music Assistant can also reach the speaker with one of its own providers (Chr
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `media_type` | `playlist` | `playlist`, `album`, `artist`, `track` or `radio` (your radio stations). |
+| `media_type` | `playlist` | `playlist`, `album`, `artist`, `track` or `radio` (your radio stations). `recent` shows what was played lately on the music service itself, also lists nobody saved; with `profiles`, for the chosen person's account. Needs [mass_queue](https://github.com/droans/mass_queue). |
 | `limit` | `12` | How many tiles. |
 | `order_by` | library order | `last_played_desc`, `timestamp_added_desc` or `random`. |
 | `favorite` | `false` | Only what is marked as a favourite in Music Assistant. |

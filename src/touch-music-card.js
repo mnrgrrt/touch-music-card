@@ -881,7 +881,29 @@ class MusicAssistantTouchCard extends HTMLElement {
     // With a provider (a profile's own account) Home Assistant's get_library
     // cannot filter, so ask Music Assistant itself for the library items of
     // that one provider.
-    const vraag = b.provider
+    // media_type: recent — what was played lately on the music service itself
+    // (Music Assistant's "recently played" for that provider), also lists
+    // nobody saved. Needs mass_queue.
+    const vraag = data.media_type === 'recent'
+      ? this._ws({
+        type: 'call_service',
+        domain: 'mass_queue',
+        service: 'get_recommendations',
+        service_data: Object.assign({ entity: this._speler() },
+          b.provider ? { providers: [].concat(b.provider) } : {}),
+        return_response: true,
+      }).then((r) => {
+        const x = (r && r.response) || {};
+        const mappen = x.response || x.result || [];
+        const van = (id) => mappen.filter((m) => m.item_id === id)
+          .reduce((l, m) => l.concat(m.items || []), []);
+        const gezien = new Set();
+        return van('recently_played_collections').concat(van('recently_played'))
+          .filter((it) => it && it.uri && !gezien.has(it.uri) && gezien.add(it.uri))
+          .slice(0, data.limit)
+          .map((it) => ({ name: it.name, uri: it.uri, image: it.image || undefined, media_type: it.media_type }));
+      })
+      : b.provider
       ? this._maCmd(`music/${data.media_type}s/library_items`, Object.assign(
         { limit: data.limit, provider: b.provider },
         b.order_by ? { order_by: b.order_by } : {},
@@ -1062,7 +1084,7 @@ class MusicAssistantTouchCard extends HTMLElement {
       uri: it.uri,
       icon: iconen[it.uri] || undefined,
       image: iconen[it.uri] ? undefined : it.image,
-      play: cat.source.play === true,
+      play: cat.source.play === true || it.media_type === 'track',
       radio_mode: cat.source.radio_mode === true,
     }));
   }
