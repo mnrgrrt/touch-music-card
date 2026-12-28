@@ -34,6 +34,10 @@ The right side shows whatever you put in your categories. Radio stations from Mu
 
 <img src="images/music-card-stations.png" alt="Radio stations" width="49%"> <img src="images/music-card-artists.png" alt="Artists, filled by Music Assistant" width="49%">
 
+More people in the house with their own Spotify? Add `profiles` and a "who is listening?" button appears in front of the tabs. Pick a person and the tabs fill with that person's playlists, albums and artists. Speakers can show their names instead of icons (`zone_labels`).
+
+![The "who is listening?" menu: Everyone, Anna and Tom](images/music-card-profiles.png)
+
 The same card in a dark theme:
 
 ![The card in a dark theme](images/music-card-dark.png)
