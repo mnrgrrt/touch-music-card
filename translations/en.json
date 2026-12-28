@@ -34,6 +34,7 @@
   "playingOn": "playing on",
   "shuffle": "Shuffle",
   "repeat": "Repeat",
+  "whoListens": "Who's listening?",
   "artist": {
     "overview": "Overview",
     "tracks": "Tracks",
@@ -86,6 +87,8 @@
     "arrows": "Scroll buttons next to lists",
     "zone_labels": "Show the speaker names next to their icons",
     "two_line_names": "Long playlist names on two lines when there is room",
+    "profile_entity": "Helper that holds the chosen person (optional)",
+    "profile_reset": "Back to the first person after (minutes, without helper)",
     "transfer_on_switch": "Move the queue when switching speaker",
     "retry_next": "Re-send skip if nothing happens (Chromecast)",
     "followHa": "Follow Home Assistant",

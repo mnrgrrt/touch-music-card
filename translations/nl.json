@@ -34,6 +34,7 @@
   "playingOn": "speelt op",
   "shuffle": "Willekeurige volgorde",
   "repeat": "Herhalen",
+  "whoListens": "Wie luistert er?",
   "artist": {
     "overview": "Overzicht",
     "tracks": "Nummers",
@@ -86,6 +87,8 @@
     "arrows": "Scrolknoppen naast lijsten",
     "zone_labels": "Namen van de speakers naast het icoon tonen",
     "two_line_names": "Lange namen van lijsten op twee regels als er ruimte is",
+    "profile_entity": "Helper die de gekozen persoon bewaart (optioneel)",
+    "profile_reset": "Terug naar de eerste persoon na (minuten, zonder helper)",
     "transfer_on_switch": "Muziek meenemen bij wisselen van speaker",
     "retry_next": "Doorspoelen opnieuw sturen als er niets gebeurt (Chromecast)",
     "followHa": "Die van Home Assistant",
