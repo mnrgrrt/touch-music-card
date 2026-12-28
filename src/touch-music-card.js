@@ -313,6 +313,7 @@ ha-icon { pointer-events:none; }
       background:var(--pk, var(--acc)); color:#111; }
 .av img { width:100%; height:100%; object-fit:cover; }
 .av ha-icon { --mdc-icon-size:18px; }
+.av.klein { font-size:11px; letter-spacing:-.2px; }
 button.prof { flex:0 0 auto; border-radius:999px; padding:2px; box-shadow:0 0 0 2px var(--ov1); }
 .profmenu { position:absolute; top:42px; left:0; z-index:5; min-width:190px; padding:6px; border-radius:12px;
             display:flex; flex-direction:column; gap:2px; box-shadow:0 8px 24px rgba(0,0,0,.45);
@@ -812,7 +813,7 @@ class MusicAssistantTouchCard extends HTMLElement {
       throw new Error('Pick your Music Assistant in the card editor (config_entry_id).');
     }
     this._cfg = config;
-    this._cats = config.categories || [];
+    this._alleCats = config.categories || [];
     // keyboard: true  -> eigen schermtoetsenbord (Nest Hub, kiosk)
     // keyboard: false -> gewoon tekstveld met het toetsenbord van het apparaat
     this._schermtoetsen = config.keyboard !== false;
@@ -921,7 +922,7 @@ class MusicAssistantTouchCard extends HTMLElement {
 
   // ---------- profiles: "who is listening?" ----------
   //
-  // profiles: [{ name, provider, icon, image, color }] puts a round button in
+  // profiles: [{ name, provider, entity, image, icon, label, color }] puts a round button in
   // front of the tabs. The chosen person decides which Music Assistant
   // provider, or list of providers (for example someone's own Spotify account
   // plus Music Assistant's own smart lists, 'builtin'), fills the categories
@@ -946,20 +947,44 @@ class MusicAssistantTouchCard extends HTMLElement {
     return lijst.find((p) => p.name === naam) || lijst[0];
   }
 
+  // The tabs for the person who is listening. A category with profile: <name>
+  // (or a list of names) shows only for that person, so someone's own hand-made
+  // tiles do not show up for the others. Without profiles: all of them.
+  get _cats() {
+    const alle = this._alleCats || [];
+    if (!this._profielen()) return alle;
+    const p = this._profiel();
+    return alle.filter((c) => {
+      const w = c && c.profile;
+      if (w === undefined || w === null || typeof w === 'boolean') return true;
+      return (Array.isArray(w) ? w : [w]).map(String).includes(p.name);
+    });
+  }
+
   _bronVoor(cat) {
     const b = cat.source;
     const p = this._profiel();
-    if (!p || !p.provider || b.profile === false) return b;
+    if (!p || !p.provider || b.profile === false || (b.profile !== undefined && b.profile !== true)) return b;
     return Object.assign({}, b, { provider: p.provider });
   }
 
   _avatar(p) {
     const kleur = p.color ? ` style="--pk:${esc(p.color)}"` : '';
+    // entity: the picture Home Assistant has for it, for example a person's
+    // photo (person.anna). Then image, icon, label (short text such as
+    // "All") and last the first letter of the name.
+    const st = p.entity && this._hass && this._hass.states[p.entity];
+    const foto = (st && st.attributes && st.attributes.entity_picture) || p.image;
     let binnen;
-    if (p.image) binnen = `<img src="${esc(p.image)}" alt="">`;
+    let klein = '';
+    if (foto) binnen = `<img src="${esc(foto)}" alt="">`;
     else if (p.icon) binnen = svg(p.icon);
-    else binnen = esc(String(p.name).trim().charAt(0).toUpperCase());
-    return `<span class="av"${kleur}>${binnen}</span>`;
+    else {
+      const t = p.label ? String(p.label).slice(0, 3) : String(p.name).trim().charAt(0).toUpperCase();
+      if (t.length > 1) klein = ' klein';
+      binnen = esc(t);
+    }
+    return `<span class="av${klein}"${kleur}>${binnen}</span>`;
   }
 
   _kiesProfiel(i) {
@@ -983,6 +1008,7 @@ class MusicAssistantTouchCard extends HTMLElement {
       }, min * 60000);
     }
     this._mode = 'home';
+    this._cat = 0;
     this._tekenRechts();
   }
 
@@ -1072,7 +1098,7 @@ class MusicAssistantTouchCard extends HTMLElement {
     const pe = this._cfg && this._profielen() && this._cfg.profile_entity;
     if (pe && vorige && vorige.states[pe] !== hass.states[pe]
       && (vorige.states[pe] || {}).state !== (hass.states[pe] || {}).state
-      && this._mode === 'home') this._tekenRechts();
+      && this._mode === 'home') { this._cat = 0; this._tekenRechts(); }
     this._pasThemaToe();
     this._syncSpeler();
   }
@@ -2827,7 +2853,7 @@ class MusicAssistantTouchCard extends HTMLElement {
   // picture you made for it, also in the player.
   _eigenHoes(uri) {
     if (!uri || !this._hass) return '';
-    for (const cat of this._cats || []) {
+    for (const cat of this._alleCats || []) {
       for (const t of cat.tiles || []) {
         if (!t.image_entity || t.uri !== uri) continue;
         const st = this._hass.states[t.image_entity];
