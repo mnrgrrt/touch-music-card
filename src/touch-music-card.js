@@ -1722,7 +1722,13 @@ class MusicAssistantTouchCard extends HTMLElement {
         const x = r && r.response;
         if (!x) return undefined;
         return x.result !== undefined ? x.result : x.response;
-      } catch (e) { this._maFout = String((e && (e.message || e.code)) || e); }
+      } catch (e) {
+        this._maFout = String((e && (e.message || e.code)) || e);
+        // An empty answer (an empty library, for example) reaches Home
+        // Assistant as nothing and comes back as this error: that is empty,
+        // not broken.
+        if (/expected a dictionary/i.test(this._maFout)) { this._maRoute = 'mass_queue'; return undefined; }
+      }
     }
     const ma = await maVerbind(this._hass);
     if (!ma) throw new Error('geen directe koppeling');
