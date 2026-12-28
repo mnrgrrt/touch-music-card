@@ -1374,7 +1374,8 @@ class MusicAssistantTouchCard extends HTMLElement {
   //
   // profiles: [{ name, provider, icon, image, color }] puts a round button in
   // front of the tabs. The chosen person decides which Music Assistant
-  // provider (for example someone's own Spotify account) fills the categories
+  // provider, or list of providers (for example someone's own Spotify account
+  // plus Music Assistant's own smart lists, 'builtin'), fills the categories
   // with a source; manual tiles and categories with source.profile: false stay
   // the same for everyone. Without profiles nothing changes.
   //
