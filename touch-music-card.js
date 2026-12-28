@@ -1416,6 +1416,9 @@ class MusicAssistantTouchCard extends HTMLElement {
     const b = cat.source;
     const p = this._profiel();
     if (!p || !p.provider || b.profile === false || (b.profile !== undefined && b.profile !== true)) return b;
+    // Radio stations do not come from someone's own account: a radio source
+    // stays the same for everyone unless it says profile: true.
+    if ((b.media_type || 'playlist') === 'radio' && b.profile !== true) return b;
     return Object.assign({}, b, { provider: p.provider });
   }
 

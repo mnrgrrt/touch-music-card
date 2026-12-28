@@ -450,7 +450,7 @@ If Music Assistant can also reach the speaker with one of its own providers (Chr
 | `favorite` | `false` | Only what is marked as a favourite in Music Assistant. |
 | `play` | `false` | Tapping a tile plays it straight away instead of opening it. |
 | `icons` | — | Icons for lists without a cover of their own, by uri: `icons: {"library://playlist/46": shuffle}`. Without it they all get the same music note. |
-| `profile` | `true` | With `profiles`: `false` keeps this source the same for every person instead of following the chosen person's provider. |
+| `profile` | `true` | With `profiles`: `false` keeps this source the same for every person instead of following the chosen person's provider. Radio stations (`media_type: radio`) stay the same for everyone unless you set `true`. |
 
 ### Tile
 
